@@ -6,6 +6,7 @@
 #include <utility>
 #include <atomic>
 #include "BufferLikeConcept.hpp"
+#include "Logger.hpp"
 
 //
 // ─────────────────────────────────────────────
@@ -58,7 +59,8 @@ public:
             // QUEUE IS FULL!
             // Do NOT advance head_. The data written to data_[head_] 
             // is safely abandoned. Zero data corruption.
-            return false; 
+        	log(LOG_LEVEL_WARNING, "SPSCBuffer overflow: %3d of %3d \r\n", size(), capacity());
+        	return false;
         }
 
         head_.store((h + 1) % RealCapacity, std::memory_order_release);
@@ -84,20 +86,20 @@ public:
         return RealCapacity - (t - h);
     }
 
-void clear()
-{
-    size_t t = tail_.load(std::memory_order_relaxed);
-    size_t h = head_.load(std::memory_order_relaxed);
+	void clear()
+	{
+		size_t t = tail_.load(std::memory_order_relaxed);
+		size_t h = head_.load(std::memory_order_relaxed);
 
-    while (t != h)
-    {
-        data_[t] = T{};
-        t = (t + 1) % RealCapacity;
-    }
+		while (t != h)
+		{
+			data_[t] = T{};
+			t = (t + 1) % RealCapacity;
+		}
 
-    head_.store(0, std::memory_order_release);
-    tail_.store(0, std::memory_order_release);
-}
+		head_.store(0, std::memory_order_release);
+		tail_.store(0, std::memory_order_release);
+	}
 
     static constexpr size_t capacity() { return capacity_; }
 

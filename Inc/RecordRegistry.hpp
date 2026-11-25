@@ -82,6 +82,37 @@ struct member_payload<Layout, StorageRecord<T> Layout::* const&>
 };
 
 // ------------------------------------------------------------
+// 4b. Helper for concise RecordTraits specializations
+// ------------------------------------------------------------
+
+template <std::size_t N>
+struct FixedString
+{
+    char data[N]{};
+    constexpr FixedString(const char (&str)[N])
+    {
+        for (std::size_t i = 0; i < N; ++i)
+            data[i] = str[i];
+    }
+};
+
+template <std::size_t Offset, std::uint32_t Version, std::size_t Index, FixedString Name>
+struct RecordTraitsDef
+{
+    static constexpr std::uint32_t offset  = static_cast<std::uint32_t>(Offset);
+    static constexpr std::uint32_t version = Version;
+    static constexpr std::size_t   index   = Index;
+    static constexpr const char*   name    = Name.data;
+};
+
+#define DEFINE_RECORD_TRAITS(Layout, Member, Version, Index, Name)               \
+    template <>                                                                  \
+    struct RecordTraits<                                                         \
+        typename member_payload<Layout, decltype(&Layout::Member)>::type,        \
+        Layout>                                                                  \
+        : RecordTraitsDef<offsetof(Layout, Member), Version, Index, Name> {}
+
+// ------------------------------------------------------------
 // 5. Compute tuple index of a payload type
 // ------------------------------------------------------------
 
