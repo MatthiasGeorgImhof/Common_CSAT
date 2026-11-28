@@ -103,9 +103,21 @@ private:
 // -----------------------------------------------------------------------------
 
 template <typename... Adapters>
-void SubscriptionManager::subscribe(const CyphalSubscription* subscription,
-                                    std::tuple<Adapters...>& adapters)
+void SubscriptionManager::subscribe(const CyphalSubscription* subscription, std::tuple<Adapters...>& adapters)
 {
+    if (!subscription)
+        return;
+
+    const bool already_subscribed = std::any_of(
+        subscriptions_.begin(), subscriptions_.end(),
+        [&](const CyphalSubscription* existing) {
+            return existing->transfer_kind == subscription->transfer_kind &&
+                   existing->port_id == subscription->port_id;
+        });
+
+    if (already_subscribed)
+        return;
+
     if (subscriptions_.full())
         return;
 
@@ -120,20 +132,23 @@ void SubscriptionManager::subscribe(const CyphalSubscription* subscription,
 }
 
 template <typename... Adapters>
-void SubscriptionManager::unsubscribe(const CyphalSubscription* subscription,
-                                      std::tuple<Adapters...>& adapters)
+void SubscriptionManager::unsubscribe(const CyphalSubscription* subscription, std::tuple<Adapters...>& adapters)
 {
+    if (!subscription)
+        return;
+
     std::apply([&](auto&... adapter) {
         ((adapter.cyphalRxUnsubscribe(subscription->transfer_kind,
                                       subscription->port_id)), ...);
     }, adapters);
 
-    subscriptions_.removeIf([&](auto* s) { return s == subscription; });
+    subscriptions_.removeIf([&](const CyphalSubscription* s) {
+        return s->transfer_kind == subscription->transfer_kind && s->port_id == subscription->port_id;
+    });
 }
 
 template <typename... Adapters>
-void SubscriptionManager::subscribeAll(const RegistrationManager& reg,
-                                       std::tuple<Adapters...>& adapters)
+void SubscriptionManager::subscribeAll(const RegistrationManager& reg, std::tuple<Adapters...>& adapters)
 {
     subscribe<MessageTag>(reg.getSubscriptions(), adapters);
     subscribe<RequestTag>(reg.getServers(), adapters);

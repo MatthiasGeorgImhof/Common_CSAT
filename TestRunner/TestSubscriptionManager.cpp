@@ -513,11 +513,12 @@ TEST_CASE("SubscriptionManager: capacity overflow prevents new subscriptions")
     DummyAdapter a1(1), a2(2);
     auto adapters = createAdapters(a1, a2);
 
-    // Fill SubscriptionManager to capacity
-    const CyphalSubscription* heartbeat = findMessageByPortIdRuntime(uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_);
+    // Keep subscriptions alive for the lifetime of SubscriptionManager
+    std::array<CyphalSubscription, SubscriptionManager::NUM_SUBSCRIPTIONS> subs{};
     for (size_t i = 0; i < SubscriptionManager::NUM_SUBSCRIPTIONS; i++)
     {
-        sm.subscribe(heartbeat, adapters);
+        subs[i] = CyphalSubscription{static_cast<CyphalPortID>(2000 + i), 10, CyphalTransferKindMessage};
+        sm.subscribe(&subs[i], adapters);
     }
 
     CHECK(sm.getSubscriptions().size() == SubscriptionManager::NUM_SUBSCRIPTIONS);
@@ -559,4 +560,49 @@ TEST_CASE("SubscriptionManager: unsubscribe(Tag, port_id) on missing subscriptio
     CHECK(sm.getSubscriptions().size() == 0);
     CHECK(a1.cyphalRxUnsubscribeCallCount == 0);
     CHECK(a2.cyphalRxUnsubscribeCallCount == 0);
+}
+
+TEST_CASE("SubscriptionManager: duplicate subscriptions are ignored")
+{
+    SubscriptionManager sm;
+    DummyAdapter a1(1), a2(2);
+    auto adapters = createAdapters(a1, a2);
+
+    const CyphalPortID hb_port = uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_;
+    const CyphalPortID info_port = uavcan_node_GetInfo_1_0_FIXED_PORT_ID_;
+
+    // Subscribe twice to the same message port
+    sm.subscribe<SubscriptionManager::MessageTag>(hb_port, adapters);
+    sm.subscribe<SubscriptionManager::MessageTag>(hb_port, adapters);
+
+    // Subscribe via a separate CyphalSubscription instance with same (kind, port_id)
+    CyphalSubscription hb_copy{hb_port, uavcan_node_Heartbeat_1_0_EXTENT_BYTES_, CyphalTransferKindMessage};
+    sm.subscribe(&hb_copy, adapters);
+
+    CHECK(sm.getSubscriptions().size() == 1);
+    CHECK(a1.cyphalRxSubscribeCallCount == 1);
+    CHECK(a2.cyphalRxSubscribeCallCount == 1);
+
+    // Same port_id with different transfer_kind (Request vs Response) must BOTH be accepted
+    sm.subscribe<SubscriptionManager::RequestTag>(info_port, adapters);
+    sm.subscribe<SubscriptionManager::ResponseTag>(info_port, adapters);
+
+    CHECK(sm.getSubscriptions().size() == 3);
+    CHECK(a1.cyphalRxSubscribeCallCount == 3);
+    CHECK(a2.cyphalRxSubscribeCallCount == 3);
+}
+
+TEST_CASE("SubscriptionManager: nullptr subscription is a safe no-op")
+{
+    SubscriptionManager sm;
+    DummyAdapter a1(1), a2(2);
+    auto adapters = createAdapters(a1, a2);
+
+    const CyphalSubscription* null_sub = nullptr;
+    sm.subscribe(null_sub, adapters);
+    sm.unsubscribe(null_sub, adapters);
+
+    CHECK(sm.getSubscriptions().size() == 0);
+    CHECK(a1.cyphalRxSubscribeCallCount == 0);
+    CHECK(a1.cyphalRxUnsubscribeCallCount == 0);
 }
