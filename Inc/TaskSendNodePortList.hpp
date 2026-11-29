@@ -1,12 +1,13 @@
 #ifndef INC_TASKSENDNODEPORTLIST_HPP_
 #define INC_TASKSENDNODEPORTLIST_HPP_
 
+#include <cstddef>
+
 #include "Task.hpp"
 #include "RegistrationManager.hpp"
 #include "Logger.hpp"
 
-#include <cstddef>
-
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/node/port/List_1_0.h"
 
@@ -23,9 +24,10 @@ public:
     virtual void handleTaskImpl() override;
     virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {}
 
-private:
-    CyphalSubscription createSubscription();
-    CyphalPublication createPublication();
+public:
+    static constexpr std::array<CyphalPortID, 1> publications{
+        uavcan_node_port_List_1_0_FIXED_PORT_ID_
+    };
 
 private:
     const RegistrationManager *registration_manager_;
@@ -86,31 +88,22 @@ void TaskSendNodePortList<Adapters...>::handleTaskImpl()
 
     TaskWithPublication<Adapters...>::publish(PAYLOAD_SIZE, payload, &data,
                                               reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_node_port_List_1_0_serialize_),
-                                              uavcan_node_port_List_1_0_FIXED_PORT_ID_);
-}
-
-template <typename... Adapters>
-CyphalSubscription TaskSendNodePortList<Adapters...>::createSubscription()
-{
-    return CyphalSubscription{uavcan_node_port_List_1_0_FIXED_PORT_ID_, uavcan_node_port_List_1_0_EXTENT_BYTES_, CyphalTransferKindMessage};
-}
-
-template <typename... Adapters>
-CyphalPublication TaskSendNodePortList<Adapters...>::createPublication()
-{
-    return CyphalPublication{uavcan_node_port_List_1_0_FIXED_PORT_ID_, uavcan_node_port_List_1_0_EXTENT_BYTES_, CyphalTransferKindMessage};
+                                              publications[0]);
 }
 
 template <typename... Adapters>
 void TaskSendNodePortList<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->publish(uavcan_node_port_List_1_0_FIXED_PORT_ID_, task);
+    manager->publish(publications[0], task);
 }
 
 template <typename... Adapters>
 void TaskSendNodePortList<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unpublish(uavcan_node_port_List_1_0_FIXED_PORT_ID_, task);
+    manager->unpublish(publications[0], task);
 }
+
+static_assert(containsMessageByPortIdCompileTime<uavcan_node_port_List_1_0_FIXED_PORT_ID_>(),
+              "uavcan_node_port_List_1_0_FIXED_PORT_ID_ must be in CYPHAL_MESSAGES");
 
 #endif /* INC_TASKSENDNODEPORTLIST_HPP_ */

@@ -1,16 +1,17 @@
 #ifndef __TASKPUSHWRITE_HPP_
 #define __TASKPUSHWRITE_HPP_
 
+#include <cstring>
+#include <cstdint>
+
 #include "Task.hpp"
 #include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/file/Write_1_1.h"
 #include "uavcan/file/Error_1_0.h"
-
-#include <cstring>
-#include <cstdint>
 
 template <typename... Adapters>
 class TaskPushWrite : public TaskForClient<CyphalBuffer8, Adapters...>
@@ -38,6 +39,12 @@ protected:
 
     // Fill provided buffer with formatted name
     void formatValues(char (&out)[19], uint64_t u64, uint8_t u8);
+
+public:
+    static constexpr auto clients = std::to_array<CyphalPortID>({
+        uavcan_file_Write_1_1_FIXED_PORT_ID_
+    });
+
 
 private:
     static constexpr size_t NAME_LENGTH = 19; // 16 + 1 + 2
@@ -104,7 +111,7 @@ bool TaskPushWrite<Adapters...>::request()
         PAYLOAD_SIZE, payload, static_cast<void*>(&data),
         reinterpret_cast<int8_t (*)(const void* const, uint8_t* const, size_t* const)>(
             uavcan_file_Write_Request_1_1_serialize_),
-        uavcan_file_Write_1_1_FIXED_PORT_ID_,
+        clients[0],
         TaskForClient<CyphalBuffer8, Adapters...>::node_id_);
 
     log(LOG_LEVEL_DEBUG, "TaskPushWrite: sent request with transfer_id %d\r\n", this->transfer_id_);
@@ -128,13 +135,13 @@ bool TaskPushWrite<Adapters...>::respond()
 template <typename... Adapters>
 void TaskPushWrite<Adapters...>::registerTask(RegistrationManager* manager, std::shared_ptr<Task> task)
 {
-    manager->client(uavcan_file_Write_1_1_FIXED_PORT_ID_, task);
+    manager->client(clients[0], task);
 }
 
 template <typename... Adapters>
 void TaskPushWrite<Adapters...>::unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task)
 {
-    manager->unclient(uavcan_file_Write_1_1_FIXED_PORT_ID_, task);
+    manager->unclient(clients[0], task);
 }
 
 template <typename... Adapters>
@@ -142,5 +149,9 @@ void TaskPushWrite<Adapters...>::update(uint32_t now)
 {
     Task::update(now);
 }
+
+static_assert(containsRequestByPortIdCompileTime<uavcan_file_Write_1_1_FIXED_PORT_ID_>(),
+              "uavcan_file_Write_1_1_FIXED_PORT_ID_ must be in CYPHAL_REQUESTS");
+
 
 #endif // __TASKPUSHWRITE_HPP_

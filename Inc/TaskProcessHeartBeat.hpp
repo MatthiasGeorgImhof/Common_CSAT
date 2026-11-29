@@ -30,6 +30,11 @@ public:
     virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
+public:
+    static constexpr auto subscriptions = std::to_array<CyphalPortID>({
+        uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_
+    });
+
 private:
     std::tuple<Adapters...>& adapters_;
 };
@@ -37,13 +42,13 @@ private:
 template <typename... Adapters>
 void TaskProcessHeartBeat<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->subscribe(uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_, task);
+    manager->subscribe(subscriptions[0], task);
 }
 
 template <typename... Adapters>
 void TaskProcessHeartBeat<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unsubscribe(uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_, task);
+    manager->unsubscribe(subscriptions[0], task);
 }
 
 template <typename... Adapters>

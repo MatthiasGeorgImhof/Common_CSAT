@@ -5,6 +5,7 @@
 #include "RegistrationManager.hpp"
 #include "Logger.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/node/GetInfo_1_0.h"
 #include <cstring>
@@ -19,6 +20,11 @@ public:
     virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
+
+public:
+    static constexpr auto clients = std::to_array<CyphalPortID>({
+        uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
+    });
 };
 
 template <typename T>
@@ -37,7 +43,7 @@ void TaskRequestGetInfo<Adapters...>::handleTaskImpl()
 
         TaskForClient<CyphalBuffer8, Adapters...>::publish(PAYLOAD_SIZE, payload, &data,
                                             reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_node_GetInfo_Request_1_0_serialize_),
-                                            uavcan_node_GetInfo_1_0_FIXED_PORT_ID_, TaskRequestGetInfo<Adapters...>::node_id_);
+                                            clients[0], TaskRequestGetInfo<Adapters...>::node_id_);
         log(LOG_LEVEL_DEBUG, "TaskRequestGetInfo: sent request\r\n");
 
         return;
@@ -74,13 +80,16 @@ void TaskRequestGetInfo<Adapters...>::handleTaskImpl()
 template <typename... Adapters>
 void TaskRequestGetInfo<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->client(uavcan_node_GetInfo_1_0_FIXED_PORT_ID_, task);
+    manager->client(clients[0], task);
 }
 
 template <typename... Adapters>
 void TaskRequestGetInfo<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unclient(uavcan_node_GetInfo_1_0_FIXED_PORT_ID_, task);
+    manager->unclient(clients[0], task);
 }
+
+static_assert(containsRequestByPortIdCompileTime<uavcan_node_GetInfo_1_0_FIXED_PORT_ID_>(),
+              "uavcan_node_GetInfo_1_0_FIXED_PORT_ID_ must be in CYPHAL_REQUESTS");
 
 #endif /* INC_TASKREQUESTGETINFO_HPP_ */

@@ -6,6 +6,7 @@
 #include "InputOutputStream.hpp"
 #include "heapallocation.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/file/Write_1_1.h"
 #include "uavcan/file/Error_1_0.h"
@@ -104,6 +105,11 @@ protected:
     using ValueBuffer = std::array<uint8_t, uavcan_primitive_Unstructured_1_0_value_ARRAY_CAPACITY_>;
     using ValueAlloc = SafeAllocator<ValueBuffer, Heap>;
     using ValuePtr = std::unique_ptr<ValueBuffer, typename ValueAlloc::Deletor>;
+
+public:
+    static constexpr auto clients = std::to_array<CyphalPortID>({
+        uavcan_file_Write_1_1_FIXED_PORT_ID_
+    });
 
 protected:
     InputStream &stream_;
@@ -485,7 +491,7 @@ bool TaskRequestWrite<Heap, InputStream, Adapters...>::request()
         data.get(),
         reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(
             uavcan_file_Write_Request_1_1_serialize_),
-        uavcan_file_Write_1_1_FIXED_PORT_ID_,
+        clients[0],
         TaskForClient<CyphalBuffer8, Adapters...>::node_id_);
     log(LOG_LEVEL_DEBUG, "TaskRequestWrite: sent request with %d bytes at offset %d and transfer_id %d\r\n", data->data.value.count, write_state_.offset - data->data.value.count, this->transfer_id_);
     write_state_.timeout = HAL_GetTick() + TIMEOUT_FACTOR * Task::interval_;
@@ -496,13 +502,13 @@ bool TaskRequestWrite<Heap, InputStream, Adapters...>::request()
 template <typename Heap, InputStreamConcept InputStream, typename... Adapters>
 void TaskRequestWrite<Heap, InputStream, Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->client(uavcan_file_Write_1_1_FIXED_PORT_ID_, task);
+    manager->client(clients[0], task);
 }
 
 template <typename Heap, InputStreamConcept InputStream, typename... Adapters>
 void TaskRequestWrite<Heap, InputStream, Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unclient(uavcan_file_Write_1_1_FIXED_PORT_ID_, task);
+    manager->unclient(clients[0], task);
 }
 
 template <typename Heap, InputStreamConcept InputStream, typename... Adapters>
@@ -510,5 +516,8 @@ void TaskRequestWrite<Heap, InputStream, Adapters...>::update(uint32_t now)
 {
     Task::update(now);
 }
+
+static_assert(containsRequestByPortIdCompileTime<uavcan_file_Write_1_1_FIXED_PORT_ID_>(),
+              "uavcan_file_Write_1_1_FIXED_PORT_ID_ must be in CYPHAL_REQUESTS");
 
 #endif // __TASKREQUESTWRITE_HPP_

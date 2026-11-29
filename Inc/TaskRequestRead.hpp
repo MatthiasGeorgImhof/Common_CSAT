@@ -7,6 +7,7 @@
 #include "FileSource.hpp"
 #include "heapallocation.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/file/Read_1_1.h"
 #include "uavcan/file/Error_1_0.h"
@@ -76,6 +77,11 @@ protected:
     using ValueBuffer = std::array<uint8_t, uavcan_primitive_Unstructured_1_0_value_ARRAY_CAPACITY_>;
     using ValueAlloc = SafeAllocator<ValueBuffer, Heap>;
     using ValuePtr = std::unique_ptr<ValueBuffer, typename ValueAlloc::Deletor>;
+
+public:
+    static constexpr auto clients = std::to_array<CyphalPortID>({
+        uavcan_file_Read_1_1_FIXED_PORT_ID_
+    });
 
 protected:
     FileSource &source_;
@@ -339,7 +345,7 @@ bool TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::request()
     uint8_t payload[PAYLOAD_SIZE];
     TaskForClient<CyphalBuffer8, Adapters...>::publish(PAYLOAD_SIZE, payload, request_data.get(),
                                                        reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_file_Read_Request_1_1_serialize_),
-                                                       uavcan_file_Read_1_1_FIXED_PORT_ID_, TaskForClient<CyphalBuffer8, Adapters...>::node_id_);
+                                                       clients[0], TaskForClient<CyphalBuffer8, Adapters...>::node_id_);
 
     log(LOG_LEVEL_DEBUG, "TaskRequestRead: Sent request for offset %d, path %s of length %d\r\n",
     		read_state_.offset, source_.getPath().data(), static_cast<uint16_t>(source_.getPathLength()));
@@ -353,13 +359,13 @@ bool TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::request()
 template <typename Heap, FileSourceConcept FileSource, OutputStreamConcept OutputStream, typename... Adapters>
 void TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->client(uavcan_file_Read_1_1_FIXED_PORT_ID_, task);
+    manager->client(clients[0], task);
 }
 
 template <typename Heap, FileSourceConcept FileSource, OutputStreamConcept OutputStream, typename... Adapters>
 void TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unclient(uavcan_file_Read_1_1_FIXED_PORT_ID_, task);
+    manager->unclient(clients[0], task);
 }
 
 template <typename Heap, FileSourceConcept FileSource, OutputStreamConcept OutputStream, typename... Adapters>
@@ -367,5 +373,8 @@ void TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::update(uint32
 {
     Task::update(now);
 }
+
+static_assert(containsRequestByPortIdCompileTime<uavcan_file_Read_1_1_FIXED_PORT_ID_>(),
+              "uavcan_file_Read_1_1_FIXED_PORT_ID_ must be in CYPHAL_REQUESTS");
 
 #endif // __TASKREQUESTREAD_HPP_

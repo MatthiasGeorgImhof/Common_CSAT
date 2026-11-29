@@ -5,6 +5,7 @@
 #include "RegistrationManager.hpp"
 #include "Logger.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/node/GetInfo_1_0.h"
 #include <cstring>
@@ -22,6 +23,11 @@ public:
     virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
+
+public:
+    static constexpr auto servers = std::to_array<CyphalPortID>({
+        uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
+    });
 
 protected:
     uint8_t unique_id_[16];
@@ -70,7 +76,7 @@ void TaskRespondGetInfo<Adapters...>::handleTaskImpl()
 
         TaskForServer<CyphalBuffer8, Adapters...>::publish(PAYLOAD_SIZE, payload, &data,
                                             reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_node_GetInfo_Response_1_0_serialize_),
-                                            uavcan_node_GetInfo_1_0_FIXED_PORT_ID_, transfer->metadata.remote_node_id, transfer->metadata.transfer_id);
+                                            servers[0], transfer->metadata.remote_node_id, transfer->metadata.transfer_id);
 //        log(LOG_LEVEL_DEBUG, "TaskRespondGetInfo: sent response %4d \r\n", transfer->metadata.remote_node_id);
         log(LOG_LEVEL_DEBUG, "TaskRespondGetInfo::handleTaskImpl: shared counter %4d\r\n", transfer.use_count());
 
@@ -80,13 +86,16 @@ void TaskRespondGetInfo<Adapters...>::handleTaskImpl()
 template <typename... Adapters>
 void TaskRespondGetInfo<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->server(uavcan_node_GetInfo_1_0_FIXED_PORT_ID_, task);
+    manager->server(servers[0], task);
 }
 
 template <typename... Adapters>
 void TaskRespondGetInfo<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unserver(uavcan_node_GetInfo_1_0_FIXED_PORT_ID_, task);
+    manager->unserver(servers[0], task);
 }
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_node_GetInfo_1_0_FIXED_PORT_ID_>(),
+              "uavcan_node_GetInfo_1_0_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
 
 #endif /* INC_TASKRESPONDGETINFO_HPP_ */

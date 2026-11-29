@@ -5,6 +5,7 @@
 #include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/file/Write_1_1.h"
 #include "uavcan/file/Error_1_0.h"
@@ -31,12 +32,12 @@ public:
 
     void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
     {
-        manager->server(uavcan_file_Write_1_1_FIXED_PORT_ID_, task);
+        manager->server(servers[0], task);
     }
 
     void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
     {
-        manager->unserver(uavcan_file_Write_1_1_FIXED_PORT_ID_, task);
+        manager->unserver(servers[0], task);
     }
 
     void handleTaskImpl() override
@@ -157,10 +158,15 @@ private:
             &resp,   // now valid because publish() takes const void*
             reinterpret_cast<int8_t (*)(const void*, uint8_t*, size_t*)>(
                 uavcan_file_Write_Response_1_1_serialize_),
-            uavcan_file_Write_1_1_FIXED_PORT_ID_,
+            servers[0],
             transfer.metadata.remote_node_id,
             transfer.metadata.transfer_id);
     }
+
+public:
+    static constexpr auto servers = std::to_array<CyphalPortID>({
+        uavcan_file_Write_1_1_FIXED_PORT_ID_
+    });
 
 private:
     Stream& stream_;
@@ -170,5 +176,8 @@ private:
     CyphalNodeID active_writer_id_;
     FileName active_path_;
 };
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_file_Write_1_1_FIXED_PORT_ID_>(),
+              "uavcan_file_Write_1_1_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
 
 #endif // __TASKRESPONDWRITE_HPP_

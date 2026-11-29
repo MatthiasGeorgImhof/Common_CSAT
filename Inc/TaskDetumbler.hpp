@@ -27,6 +27,11 @@ public:
     virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
+public:
+    static constexpr auto subscriptions = std::to_array<CyphalPortID>({
+        _4111spyglass_sat_solution_OrientationSolution_0_1_PORT_ID_
+    });
+
 private:
     std::tuple<Adapters...>& adapters_;
     DetumblerSystem detumbler_;
@@ -35,13 +40,13 @@ private:
 template <typename... Adapters>
 void TaskDetumbler<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->subscribe(_4111spyglass_sat_solution_OrientationSolution_0_1_PORT_ID_, task);
+    manager->subscribe(subscriptions[0], task);
 }
 
 template <typename... Adapters>
 void TaskDetumbler<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unsubscribe(_4111spyglass_sat_solution_OrientationSolution_0_1_PORT_ID_, task);
+    manager->unsubscribe(subscriptions[0], task);
 }
 
 template <typename... Adapters>

@@ -15,6 +15,7 @@
 #include "RecordStore.hpp"
 #include "Logger.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/_register/Access_1_0.h"
 
@@ -40,6 +41,11 @@ private:
     }
 
     void log_register_value(std::string_view name, const uavcan_register_Value_1_0& val);
+
+public:
+    static constexpr auto servers = std::to_array<CyphalPortID>({
+        uavcan_register_Access_1_0_FIXED_PORT_ID_
+    });
 
 protected:
     Registry& registry_;
@@ -140,7 +146,7 @@ void TaskRespondRegisterAccess<Registry, Store, Adapters...>::handleTaskImpl()
             &data,
             reinterpret_cast<int8_t (*)(const void* const, uint8_t* const, size_t* const)>(
                 uavcan_register_Access_Response_1_0_serialize_),
-            uavcan_register_Access_1_0_FIXED_PORT_ID_,
+            servers[0],
             transfer->metadata.remote_node_id,
             transfer->metadata.transfer_id);
 
@@ -153,14 +159,14 @@ template <typename Registry, typename Store, typename... Adapters>
 void TaskRespondRegisterAccess<Registry, Store, Adapters...>::registerTask(RegistrationManager* manager,
                                                                            std::shared_ptr<Task> task)
 {
-    manager->server(uavcan_register_Access_1_0_FIXED_PORT_ID_, task);
+    manager->server(servers[0], task);
 }
 
 template <typename Registry, typename Store, typename... Adapters>
 void TaskRespondRegisterAccess<Registry, Store, Adapters...>::unregisterTask(RegistrationManager* manager,
                                                                              std::shared_ptr<Task> task)
 {
-    manager->unserver(uavcan_register_Access_1_0_FIXED_PORT_ID_, task);
+    manager->unserver(servers[0], task);
 }
 
 template <typename Registry, typename Store, typename... Adapters>
@@ -202,5 +208,8 @@ void TaskRespondRegisterAccess<Registry, Store, Adapters...>::log_register_value
             static_cast<unsigned>(val.unstructured.value.count));
     }
 }
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_register_Access_1_0_FIXED_PORT_ID_>(),
+              "uavcan_register_Access_1_0_FIXED_PORT_ID_ must be in CYPHAL_MESSAGES");
 
 #endif /* _TASKRESPONDREGISTERACCESS_HPP_ */

@@ -9,6 +9,7 @@
 #include "RegistrationManager.hpp"
 #include "Task.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/node/ExecuteCommand_1_3.h"
 
@@ -67,12 +68,12 @@ public:
 
     void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
     {
-        manager->server(uavcan_node_ExecuteCommand_1_3_FIXED_PORT_ID_, task);
+        manager->server(servers[0], task);
     }
 
     void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
     {
-        manager->unserver(uavcan_node_ExecuteCommand_1_3_FIXED_PORT_ID_, task);
+        manager->unserver(servers[0], task);
     }
 
     void handleTaskImpl() override
@@ -121,7 +122,7 @@ public:
                 &data,
                 reinterpret_cast<std::int8_t (*)(const void* const, std::uint8_t* const, std::size_t* const)>(
                     uavcan_node_ExecuteCommand_Response_1_3_serialize_),
-                uavcan_node_ExecuteCommand_1_3_FIXED_PORT_ID_,
+                servers[0],
                 transfer->metadata.remote_node_id,
                 transfer->metadata.transfer_id);
 
@@ -145,6 +146,14 @@ public:
 
     std::span<const RpcEntry> entries() const { return entries_; }
 
+public:
+    static constexpr auto servers = std::to_array<CyphalPortID>({
+        uavcan_node_ExecuteCommand_1_3_FIXED_PORT_ID_
+    });
+
 private:
     std::span<const RpcEntry> entries_;
 };
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_node_ExecuteCommand_1_3_FIXED_PORT_ID_>(),
+              "uavcan_node_ExecuteCommand_1_3_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");

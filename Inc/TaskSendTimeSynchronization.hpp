@@ -27,8 +27,10 @@ public:
     virtual void handleTaskImpl() override;
     virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {}
 
-private:
-    CyphalSubscription createSubscription();
+public:
+    static constexpr auto publishers = std::to_array<CyphalPortID>({
+        uavcan_time_Synchronization_1_0_FIXED_PORT_ID_
+    });
 
 private:
     RTC_HandleTypeDef *hrtc_;
@@ -50,27 +52,21 @@ void TaskSendTimeSynchronization<Adapters...>::handleTaskImpl()
 
     TaskWithPublication<Adapters...>::publish(PAYLOAD_SIZE, payload, &data,
                                               reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_time_Synchronization_1_0_serialize_),
-                                              uavcan_time_Synchronization_1_0_FIXED_PORT_ID_);
+                                              publishers[0]);
     std::chrono::milliseconds milliseconds = TimeUtils::from_rtc(rtc, hrtc_->Init.SynchPrediv);
     previous_microseconds_ = 1000U * static_cast<uint64_t>(milliseconds.count());
 }
 
 template <typename... Adapters>
-CyphalSubscription TaskSendTimeSynchronization<Adapters...>::createSubscription()
-{
-    return CyphalSubscription{uavcan_time_Synchronization_1_0_FIXED_PORT_ID_, uavcan_time_Synchronization_1_0_EXTENT_BYTES_, CyphalTransferKindMessage};
-}
-
-template <typename... Adapters>
 void TaskSendTimeSynchronization<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->publish(uavcan_time_Synchronization_1_0_FIXED_PORT_ID_, task);
+    manager->publish(publishers[0], task);
 }
 
 template <typename... Adapters>
 void TaskSendTimeSynchronization<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unpublish(uavcan_time_Synchronization_1_0_FIXED_PORT_ID_, task);
+    manager->unpublish(publishers[0], task);
 }
 
 #endif /* INC_TASKSENDTIMESYNCHRONIZATION_HPP_ */

@@ -21,6 +21,11 @@ public:
     virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
+public:
+    static constexpr auto subscriptions = std::to_array<CyphalPortID>({        
+        uavcan_node_port_List_1_0_FIXED_PORT_ID_
+    });
+
 private:
     std::tuple<Adapters...>& adapters_;
     SubscriptionManager *subscription_manager_;
@@ -93,13 +98,16 @@ void TaskSubscribeNodePortList<Adapters...>::handleTaskImpl()
 template <typename... Adapters>
 void TaskSubscribeNodePortList<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->subscribe(uavcan_node_port_List_1_0_FIXED_PORT_ID_, task);
+    manager->subscribe(subscriptions[0], task);
 }
 
 template <typename... Adapters>
 void TaskSubscribeNodePortList<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unsubscribe(uavcan_node_port_List_1_0_FIXED_PORT_ID_, task);
+    manager->unsubscribe(subscriptions[0], task);
 }
+
+static_assert(containsMessageByPortIdCompileTime<uavcan_node_port_List_1_0_FIXED_PORT_ID_>(),
+              "uavcan_node_port_List_1_0_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
 
 #endif /* INC_TASKSUBSCRIBENODEPORTLIST_HPP_ */

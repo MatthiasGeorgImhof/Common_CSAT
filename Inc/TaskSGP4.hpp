@@ -6,6 +6,7 @@
 #include "Logger.hpp"
 #include "TimeUtils.hpp"
 #include "coordinate_transformations.hpp"
+#include "cyphal_subscriptions.hpp"
 
 #include "sgp4_tle.hpp"
 #include "SGP4.h"
@@ -152,6 +153,11 @@ public:
 private:
     void processTLEMessages();
 
+public:
+    static constexpr auto subscriptions = std::to_array<CyphalPortID>({
+        _4111spyglass_sat_data_SGP4_0_1_PORT_ID_
+    });
+
 private:
     SGP4 &sgp4_;
 };
@@ -199,12 +205,12 @@ void TaskSGP4::handleTaskImpl()
 
 void TaskSGP4::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->server(_4111spyglass_sat_data_SGP4_0_1_PORT_ID_, task);
+    manager->server(subscriptions[0], task);
 }
 
 void TaskSGP4::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unserver(_4111spyglass_sat_data_SGP4_0_1_PORT_ID_, task);
+    manager->unserver(subscriptions[0], task);
 }
 
 static_assert(std::is_standard_layout_v<SGP4TwoLineElement>, "SGP4TwoLineElement is not a standard layout type");                                 // Important for some comparisons
@@ -225,4 +231,8 @@ static_assert(offsetof(SGP4TwoLineElement, argumentOfPerigee) == offsetof(_4111s
 static_assert(offsetof(SGP4TwoLineElement, meanAnomaly) == offsetof(_4111spyglass_sat_data_SPG4TLE_0_1, meanAnomaly), "meanAnomaly: SGP4TwoLineElement and _4111spyglass_sat_data_SPG4TLE_0_1 have different offsets!");
 static_assert(offsetof(SGP4TwoLineElement, meanMotion) == offsetof(_4111spyglass_sat_data_SPG4TLE_0_1, meanMotion), "meanMotion: SGP4TwoLineElement and _4111spyglass_sat_data_SPG4TLE_0_1 have different offsets!");
 static_assert(offsetof(SGP4TwoLineElement, revolutionNumberAtEpoch) == offsetof(_4111spyglass_sat_data_SPG4TLE_0_1, revolutionNumberAtEpoch), "revolutionNumberAtEpoch: SGP4TwoLineElement and _4111spyglass_sat_data_SPG4TLE_0_1 have different offsets!");
+
+static_assert(containsMessageByPortIdCompileTime<_4111spyglass_sat_data_SGP4_0_1_PORT_ID_>(),
+              "_4111spyglass_sat_data_SGP4_0_1_PORT_ID_ must be in CYPHAL_RESPONSES");
+
 #endif // INC_TASKSGP4_HPP_

@@ -1,19 +1,21 @@
 #ifndef __TASKMRAM_HPP_
 #define __TASKMRAM_HPP_
 
+
+#include <cstring>
+#include <string_view>
+#include <optional>
+
 #include "Task.hpp"
 #include "RegistrationManager.hpp"
 #include "Transport.hpp"
 #include "RecordRegistry.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/file/Read_1_1.h"
 #include "uavcan/file/Write_1_1.h"
 #include "uavcan/file/Error_1_0.h"
-
-#include <cstring>
-#include <string_view>
-#include <optional>
 
 // -----------------------------------------------------------------------------
 // Simple MRAM backend wrapper around a device with readBytes/writeBytes
@@ -79,15 +81,15 @@ public:
 	void registerTask(RegistrationManager *manager,
 					  std::shared_ptr<Task> task) override
 	{
-		manager->server(uavcan_file_Read_1_1_FIXED_PORT_ID_, task);
-		manager->server(uavcan_file_Write_1_1_FIXED_PORT_ID_, task);
+		manager->server(servers[0], task);
+		manager->server(servers[1], task);
 	}
 
 	void unregisterTask(RegistrationManager *manager,
 						std::shared_ptr<Task> task) override
 	{
-		manager->unserver(uavcan_file_Read_1_1_FIXED_PORT_ID_, task);
-		manager->unserver(uavcan_file_Write_1_1_FIXED_PORT_ID_, task);
+		manager->unserver(servers[0], task);
+		manager->unserver(servers[1], task);
 	}
 
 	void handleTaskImpl() override
@@ -122,6 +124,13 @@ public:
 			}
 		}
 	}
+
+public:
+	static constexpr auto servers = std::to_array<CyphalPortID>({
+		uavcan_file_Read_1_1_FIXED_PORT_ID_,
+		uavcan_file_Write_1_1_FIXED_PORT_ID_
+	});
+
 
 private:
 	Backend &backend_;
@@ -183,7 +192,7 @@ protected:
 
 		this->publish(PAYLOAD_SIZE, payload, &response,
 			reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_file_Write_Response_1_1_serialize_),
-			uavcan_file_Write_1_1_FIXED_PORT_ID_, transfer.metadata.remote_node_id, transfer.metadata.transfer_id);
+			servers[1], transfer.metadata.remote_node_id, transfer.metadata.transfer_id);
 
 		log(LOG_LEVEL_INFO, "TaskMram: Write response sent\r\n");
 	}
@@ -252,5 +261,11 @@ protected:
 		log(LOG_LEVEL_INFO, "TaskMram: Read response sent\r\n");
 	}
 };
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_file_Read_1_1_FIXED_PORT_ID_>(),
+              "uavcan_file_Read_1_1_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_file_Write_1_1_FIXED_PORT_ID_>(),
+			  "uavcan_file_Write_1_1_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
 
 #endif // __TASKMRAM_HPP_

@@ -1,19 +1,22 @@
 #ifndef INC_TASKPOSITIONSERVICE_HPP_
 #define INC_TASKPOSITIONSERVICE_HPP_
 
+#include <cstring>
+#include <chrono>
+#include <cstdint>
+#include <array>
+
 #include "Task.hpp"
 #include "RegistrationManager.hpp"
 #include "Logger.hpp"
 #include "au.hpp"
 #include "PositionService.hpp"
 
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "_4111Spyglass.h"
 #include "_4111spyglass/sat/solution/PositionSolution_0_1.h"
-#include <cstring>
-#include <chrono>
-#include <cstdint>
-#include <array>
+
 
 template <typename Tracker, typename... Adapters>
 class TaskPositionService : public TaskWithPublication<Adapters...>
@@ -25,6 +28,12 @@ public:
     virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
+
+public:
+static constexpr auto publications = std::to_array<CyphalPortID>({
+    _4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_
+});
+
 
 private:
     Tracker &tracker_;
@@ -57,19 +66,22 @@ void TaskPositionService<Tracker, Adapters...>::handleTaskImpl()
 
     TaskPositionService<Tracker, Adapters...>::publish(PAYLOAD_SIZE, payload, &data,
                                                        reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(_4111spyglass_sat_solution_PositionSolution_0_1_serialize_),
-                                                       _4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_);
+                                                       publications[0]);
 }
 
 template <typename Tracker, typename... Adapters>
 void TaskPositionService<Tracker, Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->publish(_4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_, task);
+    manager->publish(publications[0], task);
 }
 
 template <typename Tracker, typename... Adapters>
 void TaskPositionService<Tracker, Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unpublish(_4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_, task);
+    manager->unpublish(publications[0], task);
 }
+
+static_assert(containsMessageByPortIdCompileTime<_4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_>(),
+              "_4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_ must be in CYPHAL_MESSAGES");
 
 #endif // INC_TASKPOSITIONSERVICE_HPP_

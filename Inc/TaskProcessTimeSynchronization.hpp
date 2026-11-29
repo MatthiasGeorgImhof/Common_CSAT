@@ -30,6 +30,11 @@ public:
 
     virtual void handleTaskImpl() override;
 
+public:
+    static constexpr auto subscriptions = std::to_array<CyphalPortID>({
+        uavcan_time_Synchronization_1_0_FIXED_PORT_ID_
+    });
+
 protected:
     RTC_HandleTypeDef *hrtc_;
     uint32_t previous_millisecond_;
@@ -37,14 +42,14 @@ protected:
 
 void TaskProcessTimeSynchronization::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->subscribe(uavcan_time_Synchronization_1_0_FIXED_PORT_ID_, task);
+    manager->subscribe(subscriptions[0], task);
 }
 
 void TaskProcessTimeSynchronization::handleTaskImpl() {}
 
 void TaskProcessTimeSynchronization::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unsubscribe(uavcan_time_Synchronization_1_0_FIXED_PORT_ID_, task);
+    manager->unsubscribe(subscriptions[0], task);
 }
 
 void TaskProcessTimeSynchronization::handleMessage(std::shared_ptr<CyphalTransfer> transfer)

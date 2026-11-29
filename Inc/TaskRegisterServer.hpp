@@ -7,6 +7,8 @@
 #include "Task.hpp"
 #include "RegistrationManager.hpp"
 #include "BlobStore.hpp"
+
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/_register/Access_1_0.h"
 #include "uavcan/_register/Name_1_0.h"
@@ -33,14 +35,20 @@ public:
     void handleTaskImpl() override;
 
 private:
-    Accessor& accessor_;
-    NamedBlobStore<Accessor, Dictionary, MapEntry, MapSize> named_store_;
-
     std::shared_ptr<CyphalTransfer> receiveRequest(uavcan_register_Access_Request_1_0& request_data);
     void processRequest(const uavcan_register_Access_Request_1_0& request_data,
                         uavcan_register_Access_Response_1_0& response_data);
     void answerRequest(uavcan_register_Access_Response_1_0& response_data,
                        const std::shared_ptr<CyphalTransfer>& transfer);
+
+public:
+    static constexpr auto servers = std::to_array<CyphalPortID>({
+        uavcan_register_Access_1_0_FIXED_PORT_ID_
+    });
+
+private:
+    Accessor& accessor_;
+    NamedBlobStore<Accessor, Dictionary, MapEntry, MapSize> named_store_;
 };
 
 // Receiver: Deserializes the request payload
@@ -102,7 +110,7 @@ void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::answerReque
                                         &response_data,
                                         reinterpret_cast<int8_t (*)(const void*, uint8_t*, size_t*)>(
                                             uavcan_register_Access_Response_1_0_serialize_),
-                                        transfer->metadata.port_id,
+                                        servers[0],
                                         transfer->metadata.remote_node_id,
                                         transfer->metadata.transfer_id);
 }
@@ -122,13 +130,16 @@ void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::handleTaskI
 template <typename Accessor, typename Dictionary, size_t MapSize, typename... Adapters>
 void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::registerTask(
     RegistrationManager* manager, std::shared_ptr<Task> task) {
-    manager->server(uavcan_register_Access_1_0_FIXED_PORT_ID_, task);
+    manager->server(servers[0], task);
 }
 
 template <typename Accessor, typename Dictionary, size_t MapSize, typename... Adapters>
 void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::unregisterTask(
     RegistrationManager* manager, std::shared_ptr<Task> task) {
-    manager->unserver(uavcan_register_Access_1_0_FIXED_PORT_ID_, task);
+    manager->unserver(servers[0], task);
 }
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_register_Access_1_0_FIXED_PORT_ID_>(),
+              "uavcan_register_Access_1_0_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
 
 #endif // __TASKREGISTER_SERVER_HPP_

@@ -30,6 +30,12 @@ public:
     void applyMagneTorquer(std::shared_ptr<CyphalTransfer> &transfer, size_t &payload_size);
     void getQDesired(std::shared_ptr<CyphalTransfer> &transfer, size_t &payload_size);
 
+public: 
+    static constexpr auto subscriptions = std::to_array<CyphalPortID>({
+        _4111spyglass_sat_solution_OrientationSolution_0_1_PORT_ID_,
+        _4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_
+    });
+
 private:
     std::tuple<Adapters...>& adapters_;
     MagnetorquerSystem torquer_;
@@ -40,15 +46,15 @@ private:
 template <typename... Adapters>
 void TaskMagnetorquer<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->subscribe(_4111spyglass_sat_solution_OrientationSolution_0_1_PORT_ID_, task);
-    manager->subscribe(_4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_, task);
+    manager->subscribe(subscriptions[0], task);
+    manager->subscribe(subscriptions[1], task);
 }
 
 template <typename... Adapters>
 void TaskMagnetorquer<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unsubscribe(_4111spyglass_sat_solution_OrientationSolution_0_1_PORT_ID_, task);
-    manager->unsubscribe(_4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_, task);
+    manager->unsubscribe(subscriptions[0], task);
+    manager->unsubscribe(subscriptions[1], task);
 }
 
 template <typename... Adapters>

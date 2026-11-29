@@ -3,7 +3,7 @@
 
 #include "Task.hpp"
 #include "RegistrationManager.hpp"
-
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/node/Heartbeat_1_0.h"
 
@@ -18,6 +18,12 @@ public:
     virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
     virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {}
+
+public:
+    static constexpr auto publications = std::to_array<CyphalPortID>({
+        uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_
+    });
+
 
 private:
     CyphalSubscription createSubscription();
@@ -41,25 +47,22 @@ void TaskSendHeartBeat<Adapters...>::handleTaskImpl()
 
     TaskWithPublication<Adapters...>::publish(PAYLOAD_SIZE, payload, &data,
                                               reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_node_Heartbeat_1_0_serialize_),
-                                              uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_);
-}
-
-template <typename... Adapters>
-CyphalSubscription TaskSendHeartBeat<Adapters...>::createSubscription()
-{
-    return CyphalSubscription{uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_, uavcan_node_Heartbeat_1_0_EXTENT_BYTES_, CyphalTransferKindMessage};
+                                              publications[0]);
 }
 
 template <typename... Adapters>
 void TaskSendHeartBeat<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->publish(uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_, task);
+    manager->publish(publications[0], task);
 }
 
 template <typename... Adapters>
 void TaskSendHeartBeat<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unpublish(uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_, task);
+    manager->unpublish(publications[0], task);
 }
+
+static_assert(containsMessageByPortIdCompileTime<uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_>(),
+              "uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_ must be in CYPHAL_MESSAGES");
 
 #endif /* INC_TASKSENDHEARTBEAT_HPP_ */

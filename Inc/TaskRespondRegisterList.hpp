@@ -9,7 +9,7 @@
 #include "RegistrationManager.hpp"
 #include "RecordRegistry.hpp"
 #include "Logger.hpp"
-
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/_register/List_1_0.h"
 
@@ -37,6 +37,11 @@ private:
         else
             return std::string_view(reg->name);
     }
+
+public:
+    static constexpr auto servers = std::to_array<CyphalPortID>({
+        uavcan_register_List_1_0_FIXED_PORT_ID_
+    });
 
 protected:
     Registry& registry_;
@@ -98,7 +103,7 @@ void TaskRespondRegisterList<Registry, Adapters...>::handleTaskImpl()
             &data,
             reinterpret_cast<int8_t (*)(const void* const, uint8_t* const, size_t* const)>(
                 uavcan_register_List_Response_1_0_serialize_),
-            uavcan_register_List_1_0_FIXED_PORT_ID_,
+            servers[0],
             transfer->metadata.remote_node_id,
             transfer->metadata.transfer_id);
 
@@ -110,14 +115,17 @@ template <typename Registry, typename... Adapters>
 void TaskRespondRegisterList<Registry, Adapters...>::registerTask(RegistrationManager* manager,
                                                                   std::shared_ptr<Task> task)
 {
-    manager->server(uavcan_register_List_1_0_FIXED_PORT_ID_, task);
+    manager->server(servers[0], task);
 }
 
 template <typename Registry, typename... Adapters>
 void TaskRespondRegisterList<Registry, Adapters...>::unregisterTask(RegistrationManager* manager,
                                                                     std::shared_ptr<Task> task)
 {
-    manager->unserver(uavcan_register_List_1_0_FIXED_PORT_ID_, task);
+    manager->unserver(servers[0], task);
 }
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_register_List_1_0_FIXED_PORT_ID_>(),
+              "uavcan_register_List_1_0_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
 
 #endif /* _TASKRESPONDREGISTERLIST_HPP_ */

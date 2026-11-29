@@ -5,6 +5,8 @@
 #include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp" // For NAME_LENGTH, Error, etc.
 #include "FileAccess.hpp"
+
+#include "cyphal_subscriptions.hpp"
 #include "nunavut_assert.h"
 #include "uavcan/file/Read_1_1.h"
 #include "uavcan/file/Error_1_0.h"
@@ -24,6 +26,11 @@ public:
 
 protected:
     bool respond();
+
+public:
+    static constexpr auto servers = std::to_array<CyphalPortID>({
+        uavcan_file_Read_1_1_FIXED_PORT_ID_
+    });
 
 protected:
     Accessor& accessor_;
@@ -79,7 +86,7 @@ bool TaskRespondRead<Heap, Accessor, Adapters...>::respond()
     uint8_t payload[PAYLOAD_SIZE];
     TaskForServer<CyphalBuffer8, Adapters...>::publish(PAYLOAD_SIZE, payload, &response_data,
                                          reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_file_Read_Response_1_1_serialize_),
-                                         transfer->metadata.port_id, transfer->metadata.remote_node_id, transfer->metadata.transfer_id);
+                                         servers[0], transfer->metadata.remote_node_id, transfer->metadata.transfer_id);
 
     log(LOG_LEVEL_DEBUG, "TaskRespondRead: Sent response for path '%s', offset %u, size %u\r\n", 
         request_data.path.path.elements, static_cast<unsigned int>(request_data.offset), static_cast<unsigned int>(response_data.data.value.count));
@@ -90,13 +97,16 @@ bool TaskRespondRead<Heap, Accessor, Adapters...>::respond()
 template <typename Heap, FileAccessConcept Accessor, typename... Adapters>
 void TaskRespondRead<Heap, Accessor, Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->server(uavcan_file_Read_1_1_FIXED_PORT_ID_, task);
+    manager->server(servers[0], task);
 }
 
 template <typename Heap, FileAccessConcept Accessor, typename... Adapters>
 void TaskRespondRead<Heap, Accessor, Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
 {
-    manager->unserver(uavcan_file_Read_1_1_FIXED_PORT_ID_, task);
+    manager->unserver(servers[0], task);
 }
+
+static_assert(containsResponseByPortIdCompileTime<uavcan_file_Read_1_1_FIXED_PORT_ID_>(),
+              "uavcan_file_Read_1_1_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
 
 #endif // __TASKRESPONDREAD_HPP_
