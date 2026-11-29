@@ -606,3 +606,69 @@ TEST_CASE("SubscriptionManager: nullptr subscription is a safe no-op")
     CHECK(a1.cyphalRxSubscribeCallCount == 0);
     CHECK(a1.cyphalRxUnsubscribeCallCount == 0);
 }
+
+namespace
+{
+struct CompileTimePureTask {};
+
+struct CompileTimeSubPubTask
+{
+    static constexpr std::array<CyphalPortID, 1> subscriptions{
+        uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_
+    };
+    static constexpr std::array<CyphalPortID, 1> publications{
+        uavcan_node_port_List_1_0_FIXED_PORT_ID_
+    };
+};
+
+struct CompileTimeServiceTask
+{
+    static constexpr std::array<CyphalPortID, 2> subscriptions{
+        uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_, // intentional overlap
+        uavcan_node_port_List_1_0_FIXED_PORT_ID_
+    };
+    static constexpr std::array<CyphalPortID, 1> servers{
+        uavcan_file_Write_1_1_FIXED_PORT_ID_
+    };
+    static constexpr std::array<CyphalPortID, 1> clients{
+        uavcan_file_Read_1_1_FIXED_PORT_ID_
+    };
+};
+
+template <typename...>
+struct DummyServiceTuple {};
+} // namespace
+
+TEST_CASE("SubscriptionManager: subscribeAllTasks and compile-time ServiceMgr overload")
+{
+    SubscriptionManager sm;
+    DummyAdapter a1(1), a2(2);
+    auto adapters = createAdapters(a1, a2);
+
+    DummyServiceTuple<CompileTimePureTask, CompileTimeSubPubTask, CompileTimeServiceTask> dummy_mgr;
+    sm.subscribeAll(dummy_mgr, adapters);
+
+    const auto& subs = sm.getSubscriptions();
+    // 2 unique messages (Heartbeat + port.List) + 1 server request + 1 client response = 4
+    // (publications must NOT be subscribed, and overlapping Heartbeat must be deduplicated)
+    CHECK(subs.size() == 4);
+    CHECK(a1.cyphalRxSubscribeCallCount == 4);
+    CHECK(a2.cyphalRxSubscribeCallCount == 4);
+
+    CHECK(subs.containsIf([&](auto* s) {
+        return s->transfer_kind == CyphalTransferKindMessage &&
+               s->port_id == uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_;
+    }));
+    CHECK(subs.containsIf([&](auto* s) {
+        return s->transfer_kind == CyphalTransferKindMessage &&
+               s->port_id == uavcan_node_port_List_1_0_FIXED_PORT_ID_;
+    }));
+    CHECK(subs.containsIf([&](auto* s) {
+        return s->transfer_kind == CyphalTransferKindRequest &&
+               s->port_id == uavcan_file_Write_1_1_FIXED_PORT_ID_;
+    }));
+    CHECK(subs.containsIf([&](auto* s) {
+        return s->transfer_kind == CyphalTransferKindResponse &&
+               s->port_id == uavcan_file_Read_1_1_FIXED_PORT_ID_;
+    }));
+}

@@ -73,8 +73,8 @@ public:
     LoopManager() = default;
 
     // Common transfer processing function
-    template <typename... Adapters>
-    bool processTransfer(CyphalTransfer &transfer, ServiceManager *service_manager, uint32_t my_node_id, std::tuple<Adapters...> &adapters)
+    template <typename ServiceMgr, typename... Adapters>
+    bool processTransfer(CyphalTransfer &transfer, ServiceMgr *service_manager, uint32_t my_node_id, std::tuple<Adapters...> &adapters)
     {
         using ManagedT = ManagedCyphalTransfer<Heap>;
         SafeAllocator<ManagedT, Heap> alloc;
@@ -123,8 +123,8 @@ public:
         return all_successful; // Return success status
     }
 
-    template <typename Buffer, typename... Adapters>
-    void ProcessRxQueue(Cyphal<CanardAdapter> *cyphal, ServiceManager *service_manager, std::tuple<Adapters...> &adapters, Buffer &rx_buffer)
+    template <typename ServiceMgr, typename Buffer, typename... Adapters>
+    void ProcessRxQueue(Cyphal<CanardAdapter> *cyphal, ServiceMgr *service_manager, std::tuple<Adapters...> &adapters, Buffer &rx_buffer)
     {
         size_t num_frames = rx_buffer.size();
 		log(LOG_LEVEL_TRACE, "LoopManager::ProcessRxQueue: %d\r\n",num_frames);
@@ -160,8 +160,8 @@ public:
         }
     }
 
-    template <typename... Adapters>
-    void LoopProcessRxQueue(Cyphal<LoopardAdapter> *cyphal, ServiceManager *service_manager, std::tuple<Adapters...> &adapters)
+    template <typename ServiceMgr, typename... Adapters>
+    void LoopProcessRxQueue(Cyphal<LoopardAdapter> *cyphal, ServiceMgr *service_manager, std::tuple<Adapters...> &adapters)
     {
         CyphalTransfer transfer;
         while (cyphal->cyphalRxReceive(nullptr, nullptr, &transfer))

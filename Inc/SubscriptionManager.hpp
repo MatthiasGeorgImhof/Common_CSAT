@@ -7,10 +7,12 @@
 #include <tuple>
 #include <algorithm>
 #include <type_traits>
+#include <utility>
 
 #include "ArrayList.hpp"
 #include "Task.hpp"
 #include "RegistrationManager.hpp"
+#include "task_traits.hpp"
 #include "cyphal.hpp"
 #include "cyphal_subscriptions.hpp"
 
@@ -33,6 +35,12 @@ public:
 
     template <typename... Adapters>
     void subscribe(const CyphalSubscription* subscription, std::tuple<Adapters...>& adapters);
+
+    template <typename... Tasks, typename... Adapters>
+    void subscribeAllTasks(std::tuple<Adapters...>& adapters);
+
+    template <template <typename...> class ServiceMgr, typename... Tasks, typename... Adapters>
+    void subscribeAll(const ServiceMgr<Tasks...>&, std::tuple<Adapters...>& adapters);
 
     // MULTI‑PORT OVERLOAD — only enabled for containers
     template <typename Tag, typename PortIDs, typename... Adapters>
@@ -95,6 +103,61 @@ public:
     getSubscriptions() const { return subscriptions_; }
 
 private:
+    template <typename Tag, CyphalPortID PortID>
+    static consteval const CyphalSubscription* findSubscriptionCompileTime()
+    {
+        if constexpr (std::is_same_v<Tag, MessageTag>)
+            return findMessageByPortIdCompileTime<PortID>();
+        else if constexpr (std::is_same_v<Tag, RequestTag>)
+            return findRequestByPortIdCompileTime<PortID>();
+        else if constexpr (std::is_same_v<Tag, ResponseTag>)
+            return findResponseByPortIdCompileTime<PortID>();
+        else
+            return nullptr;
+    }
+
+    template <typename Tag, CyphalPortID PortID, typename... Adapters>
+    void subscribeCompileTime(std::tuple<Adapters...>& adapters)
+    {
+        constexpr const CyphalSubscription* sub = findSubscriptionCompileTime<Tag, PortID>();
+        static_assert(sub != nullptr, "Task port_id not found in CYPHAL_* compile-time table");
+        subscribe(sub, adapters);
+    }
+
+    template <typename Tag, typename TaskT, size_t... Is, typename... Adapters>
+    void subscribeTaskRole(std::index_sequence<Is...>, std::tuple<Adapters...>& adapters)
+    {
+        if constexpr (std::is_same_v<Tag, MessageTag>)
+            (subscribeCompileTime<Tag, TaskT::subscriptions[Is]>(adapters), ...);
+        else if constexpr (std::is_same_v<Tag, RequestTag>)
+            (subscribeCompileTime<Tag, TaskT::servers[Is]>(adapters), ...);
+        else if constexpr (std::is_same_v<Tag, ResponseTag>)
+            (subscribeCompileTime<Tag, TaskT::clients[Is]>(adapters), ...);
+    }
+
+    template <typename TaskT, typename... Adapters>
+    void subscribeTask(std::tuple<Adapters...>& adapters)
+    {
+        using CleanT = std::remove_cvref_t<TaskT>;
+
+        if constexpr (HasSubscriptions<CleanT>)
+        {
+            subscribeTaskRole<MessageTag, CleanT>(
+                std::make_index_sequence<std::size(CleanT::subscriptions)>{}, adapters);
+        }
+        if constexpr (HasServers<CleanT>)
+        {
+            subscribeTaskRole<RequestTag, CleanT>(
+                std::make_index_sequence<std::size(CleanT::servers)>{}, adapters);
+        }
+        if constexpr (HasClients<CleanT>)
+        {
+            subscribeTaskRole<ResponseTag, CleanT>(
+                std::make_index_sequence<std::size(CleanT::clients)>{}, adapters);
+        }
+    }
+
+private:
     ArrayList<const CyphalSubscription*, NUM_SUBSCRIPTIONS> subscriptions_;
 };
 
@@ -153,6 +216,18 @@ void SubscriptionManager::subscribeAll(const RegistrationManager& reg, std::tupl
     subscribe<MessageTag>(reg.getSubscriptions(), adapters);
     subscribe<RequestTag>(reg.getServers(), adapters);
     subscribe<ResponseTag>(reg.getClients(), adapters);
+}
+
+template <typename... Tasks, typename... Adapters>
+void SubscriptionManager::subscribeAllTasks(std::tuple<Adapters...>& adapters)
+{
+    (subscribeTask<Tasks>(adapters), ...);
+}
+
+template <template <typename...> class ServiceMgr, typename... Tasks, typename... Adapters>
+void SubscriptionManager::subscribeAll(const ServiceMgr<Tasks...>&, std::tuple<Adapters...>& adapters)
+{
+    subscribeAllTasks<Tasks...>(adapters);
 }
 
 #endif // INC_SubscriptionManager_HPP_
