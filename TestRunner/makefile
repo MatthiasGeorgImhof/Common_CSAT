@@ -119,6 +119,7 @@ EXTRA_OBJS_TestProcessRxQueue := src/ServiceManager.o src/RegistrationManager.o 
 EXTRA_OBJS_TestQuaternion := src/Quaternion.o
 EXTRA_OBJS_TestRegistrationManager := src/ServiceManager.o src/RegistrationManager.o
 EXTRA_OBJS_TestServiceManager := src/ServiceManager.o
+EXTRA_OBJS_TestStaticServiceManager := src/RegistrationManager.o
 EXTRA_OBJS_TestSGP4 := sgp4/SGP4.o src/sgp4_tle.o src/TimeUtils.o src/coordinate_transformations.o src/coordinate_rotators.o src/RegistrationManager.o
 EXTRA_OBJS_TestSGP4TLE := src/sgp4_tle.o 
 EXTRA_OBJS_TestSubscriptionManager := src/RegistrationManager.o
