@@ -132,30 +132,26 @@ TEST_CASE("StaticServiceManager: kNodePorts collects and deduplicates compile-ti
     std::tuple<LoopCyphal> adapters{LoopCyphal{&loop_adapter}};
     SubscriptionManager sub_mgr;
 
-    using Mgr = StaticServiceManager<
-        TestPureTask,
-        TestSubTask,
-        TestServerTask,
-        TestClientTask,
-        TaskSubscribeNodePortList<LoopCyphal>>;
-
-    static_assert(Mgr::kNodePorts.subscriptions.size() == 2);
-    static_assert(Mgr::kNodePorts.publications.empty());
-    static_assert(Mgr::kNodePorts.servers.size() == 1);
-    static_assert(Mgr::kNodePorts.clients.size() == 1);
-
-    CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_));
-    CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_port_List_1_0_FIXED_PORT_ID_));
-    CHECK(Mgr::kNodePorts.servers[0] == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
-    CHECK(Mgr::kNodePorts.clients[0] == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
-
-    Mgr sm{
+    StaticServiceManager sm{
         emplace_task<TestPureTask>(100u, 10u),
         emplace_task<TestSubTask>(100u, 20u),
         emplace_task<TestServerTask>(100u, 0u),
         emplace_task<TestClientTask>(100u, 0u),
         emplace_task<TaskSubscribeNodePortList<LoopCyphal>>(&sub_mgr, 100u, 0u, adapters)
     };
+
+    using Mgr = decltype(sm);
+    static_assert(Mgr::taskCount() == 5);
+    static_assert(Mgr::kNodePorts.subscriptions.size() == 2);
+    static_assert(Mgr::kNodePorts.publications.empty());
+    static_assert(Mgr::kNodePorts.servers.size() == 1);
+    static_assert(Mgr::kNodePorts.clients.size() == 1);
+
+    CHECK(sm.taskCount() == 5);
+    CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_));
+    CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_port_List_1_0_FIXED_PORT_ID_));
+    CHECK(Mgr::kNodePorts.servers[0] == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
+    CHECK(Mgr::kNodePorts.clients[0] == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
 
     sub_mgr.subscribeAll(sm, adapters);
     CHECK(sub_mgr.getSubscriptions().size() == 4);

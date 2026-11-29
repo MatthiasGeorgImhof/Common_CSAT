@@ -72,6 +72,18 @@ public:
     explicit StaticServiceManager(Factories&&... factories)
         : tasks_(std::forward<Factories>(factories)...)
     {
+        std::apply([](auto&... slot) {
+            (injectNodePorts(slot.value), ...);
+        }, tasks_);
+    }
+
+    template <typename TaskT>
+    static void injectNodePorts(TaskT& task)
+    {
+        if constexpr (NeedsNodePorts<TaskT>)
+        {
+            task.setNodePorts(kNodePorts);
+        }
     }
 
     void initializeServices(uint32_t now)
@@ -106,6 +118,8 @@ public:
 
     template <size_t Index>
     auto& getTask() { return std::get<Index>(tasks_).value; }
+
+    static constexpr size_t taskCount() { return sizeof...(Tasks); }
 
 private:
     template <typename TaskT>

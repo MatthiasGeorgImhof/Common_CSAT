@@ -10,6 +10,7 @@
 #include "RegistrationManager.hpp"
 #include "SubscriptionManager.hpp"
 #include "ServiceManager.hpp"
+#include "StaticServiceManager.hpp"
 #include "TaskCheckMemory.hpp"
 #include "TaskBlinkLED.hpp"
 #include "TaskSendHeartBeat.hpp"
@@ -407,4 +408,153 @@ TEST_CASE("TaskSendNodePortList: nunavut serialize deserialize MaskedList")
     CHECK(data1.clients.mask_bitpacked_[0] == data2.clients.mask_bitpacked_[0]);
     CHECK(data1.clients.mask_bitpacked_[1] == data2.clients.mask_bitpacked_[1]);
     CHECK(data1.clients.mask_bitpacked_[2] == data2.clients.mask_bitpacked_[2]);
+}
+
+// Pure periodic task (no Cyphal ports)
+class TestPureTask : public Task
+{
+public:
+    TestPureTask(uint32_t interval, uint32_t shift) : Task(interval, shift) {}
+
+    void registerTask(RegistrationManager*, std::shared_ptr<Task>) override {}
+    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
+
+    int run_count = 0;
+
+protected:
+    void handleTaskImpl() override { ++run_count; }
+};
+
+// Message subscriber task
+class TestSubTask : public TaskFromBuffer<CyphalBuffer8>
+{
+public:
+    static constexpr std::array<CyphalPortID, 1> subscriptions{
+        uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_
+    };
+
+    TestSubTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
+
+    void registerTask(RegistrationManager*, std::shared_ptr<Task>) override {}
+    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
+
+    int run_count = 0;
+    int rx_count = 0;
+    CyphalPortID last_rx_port = 0;
+
+protected:
+    void handleTaskImpl() override
+    {
+        ++run_count;
+        while (!buffer_.is_empty())
+        {
+            auto t = buffer_.pop();
+            ++rx_count;
+            last_rx_port = t->metadata.port_id;
+        }
+    }
+};
+
+// Server (Request) & Client (Response) sharing the SAME port ID (GetInfo = 430)
+class TestServerTask : public TaskFromBuffer<CyphalBuffer8>
+{
+public:
+    static constexpr std::array<CyphalPortID, 1> servers{
+        uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
+    };
+
+    TestServerTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
+
+    void registerTask(RegistrationManager*, std::shared_ptr<Task>) override {}
+    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
+
+    int rx_count = 0;
+
+protected:
+    void handleTaskImpl() override
+    {
+        while (!buffer_.is_empty())
+        {
+            (void)buffer_.pop();
+            ++rx_count;
+        }
+    }
+};
+
+class TestClientTask : public TaskFromBuffer<CyphalBuffer8>
+{
+public:
+    static constexpr std::array<CyphalPortID, 1> clients{
+        uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
+    };
+
+    TestClientTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
+
+    void registerTask(RegistrationManager*, std::shared_ptr<Task>) override {}
+    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
+
+    int rx_count = 0;
+
+protected:
+    void handleTaskImpl() override
+    {
+        while (!buffer_.is_empty())
+        {
+            (void)buffer_.pop();
+            ++rx_count;
+        }
+    }
+};
+
+TEST_CASE("StaticServiceManager: TaskSendNodePortList publishes kNodePorts via LoopardAdapter")
+{
+    constexpr CyphalNodeID cyphal_node_id = 11;
+
+    Heap::initialize();
+
+    LoopardAdapter loopard_adapter;
+    loopard_adapter.memory_allocate = Heap::loopardMemoryAllocate;
+    loopard_adapter.memory_free = Heap::loopardMemoryDeallocate;
+    Cyphal<LoopardAdapter> loopard_cyphal(&loopard_adapter);
+    loopard_cyphal.setNodeID(cyphal_node_id);
+
+    std::tuple<Cyphal<LoopardAdapter>> adapters(loopard_cyphal);
+
+    StaticServiceManager sm{
+        emplace_task<TestPureTask>(0u, 0u),
+        emplace_task<TestSubTask>(0u, 0u),
+        emplace_task<TestServerTask>(0u, 0u),
+        emplace_task<TestClientTask>(0u, 0u),
+        emplace_task<TaskSendNodePortList<Cyphal<LoopardAdapter>>>(0u, 0u, static_cast<CyphalTransferID>(0), adapters)
+    };
+
+    static_assert(NeedsNodePorts<TaskSendNodePortList<Cyphal<LoopardAdapter>>>,
+              "TaskSendNodePortList does not satisfy NeedsNodePorts");
+    static_assert(decltype(sm)::kNodePorts.subscriptions.size() == 1,
+              "kNodePorts did not collect TestSubTask::subscriptions");
+    
+    sm.initializeServices(HAL_GetTick());
+    sm.handleServices();
+
+    // Pop the published transfer from LoopardAdapter
+    CyphalTransfer rx{};
+    REQUIRE(std::get<0>(adapters).cyphalRxReceive(nullptr, nullptr, &rx) >= 1);
+    CHECK(rx.metadata.port_id == uavcan_node_port_List_1_0_FIXED_PORT_ID_);
+    CHECK(rx.metadata.transfer_kind == CyphalTransferKindMessage);
+
+    // Deserialize and verify all 4 lists match kNodePorts
+    uavcan_node_port_List_1_0 decoded{};
+    size_t rx_size = rx.payload_size;
+    REQUIRE(uavcan_node_port_List_1_0_deserialize_(&decoded, static_cast<const uint8_t*>(rx.payload), &rx_size) == 0);
+
+    REQUIRE(decoded.subscribers.sparse_list.count == 1);
+    CHECK(decoded.subscribers.sparse_list.elements[0].value == uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_);
+
+    REQUIRE(decoded.publishers.sparse_list.count == 1);
+    CHECK(decoded.publishers.sparse_list.elements[0].value == uavcan_node_port_List_1_0_FIXED_PORT_ID_);
+
+    CHECK(nunavutGetBit(decoded.servers.mask_bitpacked_, sizeof(decoded.servers.mask_bitpacked_), uavcan_node_GetInfo_1_0_FIXED_PORT_ID_));
+    CHECK(nunavutGetBit(decoded.clients.mask_bitpacked_, sizeof(decoded.clients.mask_bitpacked_), uavcan_node_GetInfo_1_0_FIXED_PORT_ID_));
+
+    loopard_adapter.memory_free(rx.payload);
 }

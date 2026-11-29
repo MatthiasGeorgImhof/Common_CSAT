@@ -40,6 +40,11 @@ struct NodePortView
     std::span<const CyphalPortID> servers{};
 };
 
+template <typename T>
+concept NeedsNodePorts = requires(std::remove_cvref_t<T>& t, NodePortView ports) {
+    t.setNodePorts(ports);
+};
+
 enum class PortRole
 {
     Subscription,
