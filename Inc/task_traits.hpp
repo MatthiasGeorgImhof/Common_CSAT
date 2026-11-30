@@ -145,4 +145,26 @@ constexpr bool containsPort(std::span<const CyphalPortID> ports, CyphalPortID po
     return false;
 }
 
+template <typename T>
+concept ValidTaskPorts =
+    (!requires { requires std::remove_cvref_t<T>::expects_subscriptions; } || HasSubscriptions<T>) &&
+    (!requires { requires std::remove_cvref_t<T>::expects_publications;  } || HasPublications<T>)  &&
+    (!requires { requires std::remove_cvref_t<T>::expects_clients;       } || HasClients<T>)       &&
+    (!requires { requires std::remove_cvref_t<T>::expects_servers;       } || HasServers<T>);
+
+template <typename T>
+consteval bool validateTaskPorts()
+{
+    using CleanT = std::remove_cvref_t<T>;
+    if constexpr (requires { requires CleanT::expects_subscriptions; })
+        static_assert(HasSubscriptions<CleanT>, "TaskFromBuffer / TaskPublishReceive must declare static constexpr subscriptions");
+    if constexpr (requires { requires CleanT::expects_publications; })
+        static_assert(HasPublications<CleanT>, "TaskWithPublication / TaskPublishReceive must declare static constexpr publications");
+    if constexpr (requires { requires CleanT::expects_clients; })
+        static_assert(HasClients<CleanT>, "TaskForClient must declare static constexpr clients");
+    if constexpr (requires { requires CleanT::expects_servers; })
+        static_assert(HasServers<CleanT>, "TaskForServer must declare static constexpr servers");
+    return true;
+}
+
 #endif /* INC_TASKTRAITS_HPP_ */

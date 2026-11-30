@@ -204,6 +204,9 @@ protected:
         Publisher<Adapters...>::publishImpl(payload_size, payload, data, serialize, port_id, CyphalTransferKindMessage, CYPHAL_NODE_ID_UNSET, transfer_id_);
     }
 
+public:
+    static constexpr bool expects_publications = true;
+
 private:
     CyphalTransferID transfer_id_;
 };
@@ -224,6 +227,9 @@ public:
     {
         this->handleMessageImpl(transfer);
     }
+
+public:
+    static constexpr bool expects_subscriptions = true;
 };
 
 //
@@ -257,6 +263,10 @@ protected:
         Publisher<Adapters...>::publishImpl(payload_size, payload, data, serialize, port_id, CyphalTransferKindMessage, CYPHAL_NODE_ID_UNSET, transfer_id_);
     }
 
+public:
+    static constexpr bool expects_subscriptions = true;
+    static constexpr bool expects_publications = true;
+
 private:
     CyphalTransferID transfer_id_;
 };
@@ -286,6 +296,9 @@ protected:
     {
         Publisher<Adapters...>::publishImpl(payload_size, payload, data, serialize, port_id, CyphalTransferKindResponse, node_id, transfer_id);
     }
+
+public:
+    static constexpr bool expects_servers = true;
 };
 
 //
@@ -320,6 +333,9 @@ protected:
         Publisher<Adapters...>::publishImpl(payload_size, payload, data, serialize, port_id, CyphalTransferKindRequest, node_id, transfer_id_);
     }
 
+public:
+    static constexpr bool expects_clients = true;
+
 protected:
     CyphalNodeID node_id_;
     CyphalTransferID transfer_id_;
@@ -327,15 +343,8 @@ protected:
 
 //
 // helper functionality
-//
+//  
 
-typedef struct
-{
-    CyphalPortID port_id;
-    std::shared_ptr<Task> task;
-} TaskHandler;
-
-constexpr CyphalPortID PURE_HANDLER = 0;
-inline bool is_valid(CyphalPortID port_id) { return port_id > 0 && port_id < 8192 && port_id != PURE_HANDLER; }
+inline bool is_valid(CyphalPortID port_id) { return port_id > 0 && port_id < 8192; }
 
 #endif /* INC_TASK_HPP_ */

@@ -56,6 +56,8 @@ public:
     static constexpr auto kClients       = collectUniquePorts<PortRole::Client,       Tasks...>();
     static constexpr auto kServers       = collectUniquePorts<PortRole::Server,       Tasks...>();
 
+    static_assert((validateTaskPorts<Tasks>() && ...));
+
     static constexpr NodePortView kNodePorts{
         makePortSpan(kSubscriptions),
         makePortSpan(kPublications),

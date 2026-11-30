@@ -58,15 +58,36 @@ protected:
     }
 };
 
-// Server (Request) & Client (Response) sharing the SAME port ID (GetInfo = 430)
-class TestServerTask : public TaskFromBuffer<CyphalBuffer8>
+// message publication task
+class TestPubTask : public TaskWithPublication<>
+{
+public:
+    static constexpr std::array<CyphalPortID, 1> publications{
+        uavcan_diagnostic_Record_1_1_FIXED_PORT_ID_
+    };
+
+    TestPubTask(uint32_t interval, uint32_t shift)
+        : TaskWithPublication<>(interval, shift, static_cast<CyphalTransferID>(0), empty_adapters) {}
+
+    int run_count = 0;
+
+protected:
+    void handleTaskImpl() override { ++run_count; }
+
+private:
+    inline static std::tuple<> empty_adapters{};
+};
+
+// server task
+class TestServerTask : public TaskForServer<CyphalBuffer8>
 {
 public:
     static constexpr std::array<CyphalPortID, 1> servers{
         uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
     };
 
-    TestServerTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
+    TestServerTask(uint32_t interval, uint32_t shift)
+        : TaskForServer<CyphalBuffer8>(interval, shift, empty_adapters) {}
 
     int rx_count = 0;
 
@@ -79,16 +100,24 @@ protected:
             ++rx_count;
         }
     }
+
+private:
+    inline static std::tuple<> empty_adapters{};
 };
 
-class TestClientTask : public TaskFromBuffer<CyphalBuffer8>
+// client task
+class TestClientTask : public TaskForClient<CyphalBuffer8>
 {
 public:
     static constexpr std::array<CyphalPortID, 1> clients{
         uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
     };
 
-    TestClientTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
+    TestClientTask(uint32_t interval, uint32_t shift)
+        : TaskForClient<CyphalBuffer8>(interval, shift,
+                                       static_cast<CyphalNodeID>(0),
+                                       static_cast<CyphalTransferID>(0),
+                                       empty_adapters) {}
 
     int rx_count = 0;
 
@@ -101,6 +130,9 @@ protected:
             ++rx_count;
         }
     }
+
+private:
+    inline static std::tuple<> empty_adapters{};
 };
 
 std::shared_ptr<CyphalTransfer> makeTransfer(CyphalTransferKind kind, CyphalPortID port_id)
@@ -121,21 +153,27 @@ TEST_CASE("ServiceManager: kNodePorts collects and deduplicates compile-time por
     SubscriptionManager sub_mgr;
 
     ServiceManager sm{
-        emplace_task<TestPureTask>(100u, 10u),
-        emplace_task<TestSubTask>(100u, 20u),
-        emplace_task<TestServerTask>(100u, 0u),
-        emplace_task<TestClientTask>(100u, 0u),
-        emplace_task<TaskSubscribeNodePortList<LoopCyphal>>(&sub_mgr, 100u, 0u, adapters)
-    };
+    emplace_task<TestPureTask>(100u, 10u),
+    emplace_task<TestSubTask>(100u, 20u),
+    emplace_task<TestPubTask>(100u, 0u),
+    emplace_task<TestServerTask>(100u, 0u),
+    emplace_task<TestClientTask>(100u, 0u),
+    emplace_task<TaskSubscribeNodePortList<LoopCyphal>>(&sub_mgr, 100u, 0u, adapters)
+};
 
     using Mgr = decltype(sm);
-    static_assert(Mgr::taskCount() == 5);
+    static_assert(Mgr::taskCount() == 6);
     static_assert(Mgr::kNodePorts.subscriptions.size() == 2);
-    static_assert(Mgr::kNodePorts.publications.empty());
+    static_assert(Mgr::kNodePorts.publications.size() == 1);
     static_assert(Mgr::kNodePorts.servers.size() == 1);
     static_assert(Mgr::kNodePorts.clients.size() == 1);
 
-    CHECK(sm.taskCount() == 5);
+    CHECK(sm.taskCount() == 6);
+    CHECK(Mgr::kNodePorts.publications[0] == uavcan_diagnostic_Record_1_1_FIXED_PORT_ID_);
+
+    sub_mgr.subscribeAll(sm, adapters);
+    CHECK(sub_mgr.getSubscriptions().size() == 4); // publications must NOT be subscribed
+
     CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_));
     CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_port_List_1_0_FIXED_PORT_ID_));
     CHECK(Mgr::kNodePorts.servers[0] == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
@@ -179,6 +217,7 @@ TEST_CASE("ServiceManager: handleMessage routes by both transfer_kind and port_i
     ServiceManager sm{
         emplace_task<TestPureTask>(0u, 0u),
         emplace_task<TestSubTask>(0u, 0u),
+        emplace_task<TestPubTask>(0u, 0u),
         emplace_task<TestServerTask>(0u, 0u),
         emplace_task<TestClientTask>(0u, 0u)
     };
@@ -206,4 +245,6 @@ TEST_CASE("ServiceManager: handleMessage routes by both transfer_kind and port_i
     CHECK(sm.getTask<TestSubTask>().last_rx_port == uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_);
     CHECK(sm.getTask<TestServerTask>().rx_count == 1);
     CHECK(sm.getTask<TestClientTask>().rx_count == 1);
+    CHECK(sm.getTask<TestPubTask>().run_count == 1);
+    CHECK(sm.getTask<TestPubTask>().getTransferId() == 1);
 }

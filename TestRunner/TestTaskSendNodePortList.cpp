@@ -320,15 +320,36 @@ protected:
     }
 };
 
-// Server (Request) & Client (Response) sharing the SAME port ID (GetInfo = 430)
-class TestServerTask : public TaskFromBuffer<CyphalBuffer8>
+// message publication task
+class TestPubTask : public TaskWithPublication<>
+{
+public:
+    static constexpr std::array<CyphalPortID, 1> publications{
+        uavcan_diagnostic_Record_1_1_FIXED_PORT_ID_
+    };
+
+    TestPubTask(uint32_t interval, uint32_t shift)
+        : TaskWithPublication<>(interval, shift, static_cast<CyphalTransferID>(0), empty_adapters) {}
+
+    int run_count = 0;
+
+protected:
+    void handleTaskImpl() override { ++run_count; }
+
+private:
+    inline static std::tuple<> empty_adapters{};
+};
+
+// server task
+class TestServerTask : public TaskForServer<CyphalBuffer8>
 {
 public:
     static constexpr std::array<CyphalPortID, 1> servers{
         uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
     };
 
-    TestServerTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
+    TestServerTask(uint32_t interval, uint32_t shift)
+        : TaskForServer<CyphalBuffer8>(interval, shift, empty_adapters) {}
 
     int rx_count = 0;
 
@@ -341,16 +362,24 @@ protected:
             ++rx_count;
         }
     }
+
+private:
+    inline static std::tuple<> empty_adapters{};
 };
 
-class TestClientTask : public TaskFromBuffer<CyphalBuffer8>
+// client task
+class TestClientTask : public TaskForClient<CyphalBuffer8>
 {
 public:
     static constexpr std::array<CyphalPortID, 1> clients{
         uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
     };
 
-    TestClientTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
+    TestClientTask(uint32_t interval, uint32_t shift)
+        : TaskForClient<CyphalBuffer8>(interval, shift,
+                                       static_cast<CyphalNodeID>(0),
+                                       static_cast<CyphalTransferID>(0),
+                                       empty_adapters) {}
 
     int rx_count = 0;
 
@@ -363,6 +392,9 @@ protected:
             ++rx_count;
         }
     }
+
+private:
+    inline static std::tuple<> empty_adapters{};
 };
 
 TEST_CASE("ServiceManager: TaskSendNodePortList publishes kNodePorts via LoopardAdapter")
