@@ -139,7 +139,7 @@ DetumblerSystem::Config detumbler_config{
     auto transfer = createOrientationSolutionTransfer(123);
     task.handleMessage(transfer);
 
-    task.handleTaskImpl();
+    task.handleTask();
 }
 
 TEST_CASE("TaskDetumbler skips empty buffer")

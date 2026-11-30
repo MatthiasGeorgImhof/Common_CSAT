@@ -41,19 +41,6 @@ public:
     bool check() { return HAL_GetTick() >= interval_ + last_tick_; }
     void update(uint32_t now) { last_tick_ = now; }
 
-    // void handleTask()
-    // {
-    //     if (check())
-    //     {
-    //         handleTaskImpl();
-    //         update(HAL_GetTick());
-    //     }
-    // }
-
-    // default implementation that does nothing
-    void handleMessage(std::shared_ptr<CyphalTransfer> /* transfer */) {}
-    void handleTaskImpl() {}
-
 protected:
     uint32_t interval_;
     uint32_t last_tick_;
@@ -162,7 +149,7 @@ public:
     Receiver() {}
     ~Receiver() {}
 
-    void handleMessageImpl(std::shared_ptr<CyphalTransfer> transfer)
+    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
     {
         buffer_.push(transfer);
     }
@@ -219,11 +206,6 @@ public:
     TaskFromBuffer(uint32_t interval, uint32_t tick) : Task(interval, tick) {}
     ~TaskFromBuffer() {};
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
-    {
-        this->handleMessageImpl(transfer);
-    }
-
 public:
     static constexpr bool expects_subscriptions = true;
 };
@@ -240,11 +222,6 @@ public:
     TaskPublishReceive(uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters)
         : Task(interval, tick), Publisher<Adapters...>(adapters), transfer_id_(transfer_id) {}
     ~TaskPublishReceive() {};
-
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
-    {
-        this->handleMessageImpl(transfer);
-    }
 
     void update(uint32_t now)
     {
@@ -280,11 +257,6 @@ public:
         : Task(interval, tick), Publisher<Adapters...>(adapters) {}
     ~TaskForServer() {};
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
-    {
-        this->handleMessageImpl(transfer);
-    }
-
 protected:
     void publish(size_t payload_size, uint8_t *payload, const void *data,
                  int8_t (*serialize)(const void *const, uint8_t *const, size_t *const),
@@ -309,11 +281,6 @@ public:
     TaskForClient(uint32_t interval, uint32_t tick, CyphalNodeID node_id, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters)
         : Task(interval, tick), Publisher<Adapters...>(adapters), node_id_(node_id), transfer_id_(transfer_id) {}
     ~TaskForClient() {};
-
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
-    {
-        this->handleMessageImpl(transfer);
-    }
 
     void update(uint32_t now)
     {
@@ -348,7 +315,7 @@ inline void runTask(TaskT& task)
 {
     if (task.check())
     {
-        task.handleTaskImpl();
+        task.handleTask();
         task.update(HAL_GetTick());
     }
 }

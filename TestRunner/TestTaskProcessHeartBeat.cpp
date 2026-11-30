@@ -71,7 +71,7 @@ TEST_CASE("TaskProcessHeartBeat processes valid heartbeat transfer")
     auto transfer = createHeartbeatTransfer(123);
     task.handleMessage(transfer);
 
-    task.handleTaskImpl();
+    task.handleTask();
 }
 
 TEST_CASE("TaskProcessHeartBeat skips empty buffer")
@@ -95,5 +95,5 @@ TEST_CASE("TaskProcessHeartBeat handles malformed payload gracefully")
     transfer->metadata.remote_node_id = 99;
 
     task.handleMessage(transfer);
-    task.handleTaskImpl();
+    task.handleTask();
 }

@@ -26,7 +26,7 @@ public:
         : TaskForClient<CyphalBuffer8, Adapters...>(interval, tick, node_id, transfer_id, adapters)
     {}
 
-    void handleTaskImpl();
+    void handleTask();
     void update(uint32_t now);
 
 protected:
@@ -51,7 +51,7 @@ private:
 };
 
 template <typename... Adapters>
-void TaskPushWrite<Adapters...>::handleTaskImpl()
+void TaskPushWrite<Adapters...>::handleTask()
 {
     (void)request();
     (void)respond();

@@ -269,7 +269,7 @@ public:
 //     task.handleMessage(req);
 //     REQUIRE(task.getBufferSize() == 1);
 
-//     task.handleTaskImpl();
+//     task.handleTask();
 //     loopardMemoryFree(req->payload);
 
 //     REQUIRE(loopard1.buffer.size() == 1);
@@ -318,7 +318,7 @@ TEST_CASE("TaskRespondRegisterAccess: Basic Get")
     task.handleMessage(req);
     REQUIRE(task.getBufferSize() == 1);
 
-    task.handleTaskImpl();
+    task.handleTask();
     loopardMemoryFree(req->payload);
 
     REQUIRE(loopard1.buffer.size() == 1);
@@ -368,7 +368,7 @@ TEST_CASE("TaskRespondRegisterAccess: Basic Get")
 //                                 std::uint8_t tid) {
 //         auto req = createAccessRequest(name, val, tid);
 //         task.handleMessage(req);
-//         task.handleTaskImpl();
+//         task.handleTask();
 //         loopardMemoryFree(req->payload);
 
 //         REQUIRE(loopard1.buffer.size() == 1);
@@ -475,7 +475,7 @@ TEST_CASE("TaskRespondRegisterAccess: Basic Get")
 
 //         auto req = createAccessRequest("can.config", wrong_type, 1);
 //         task.handleMessage(req);
-//         task.handleTaskImpl();
+//         task.handleTask();
 //         loopardMemoryFree(req->payload);
 
 //         auto transfer1 = loopard1.buffer.pop();
@@ -499,7 +499,7 @@ TEST_CASE("TaskRespondRegisterAccess: Basic Get")
 
 //         auto req = createAccessRequest("can.config", bad_range, 2);
 //         task.handleMessage(req);
-//         task.handleTaskImpl();
+//         task.handleTask();
 //         loopardMemoryFree(req->payload);
 
 //         auto transfer1 = loopard1.buffer.pop();
@@ -520,7 +520,7 @@ TEST_CASE("TaskRespondRegisterAccess: Basic Get")
 
 //         auto req = createAccessRequest("does.not.exist", empty_val, 3);
 //         task.handleMessage(req);
-//         task.handleTaskImpl();
+//         task.handleTask();
 //         loopardMemoryFree(req->payload);
 
 //         auto transfer1 = loopard1.buffer.pop();

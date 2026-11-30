@@ -16,7 +16,7 @@ public:
     TaskSubscribeNodePortList() = delete;
     TaskSubscribeNodePortList(SubscriptionManager *subscription_manager, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskFromBuffer<CyphalBuffer8>(interval, tick), adapters_(adapters), subscription_manager_(subscription_manager) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 public:
     static constexpr auto subscriptions = std::to_array<CyphalPortID>({        
@@ -30,7 +30,7 @@ private:
 };
 
 template <typename... Adapters>
-void TaskSubscribeNodePortList<Adapters...>::handleTaskImpl()
+void TaskSubscribeNodePortList<Adapters...>::handleTask()
 {
     if (buffer_.is_empty())
     {
@@ -89,7 +89,7 @@ void TaskSubscribeNodePortList<Adapters...>::handleTaskImpl()
          log(LOG_LEVEL_DEBUG, "TaskSubscribeNodePortList %d ( %s) ( %s) ( %s) ( %s)\r\n", transfer->metadata.remote_node_id, substring, pubstring, clistring, servstring);
     }
 
-    log(LOG_LEVEL_DEBUG, "TaskSubscribeNodePortList end of handleTaskImpl\r\n");
+    log(LOG_LEVEL_DEBUG, "TaskSubscribeNodePortList end of handleTask\r\n");
 }
 
 static_assert(containsMessageByPortIdCompileTime<uavcan_node_port_List_1_0_FIXED_PORT_ID_>(),

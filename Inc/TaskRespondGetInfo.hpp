@@ -19,7 +19,7 @@ public:
         std::memcpy(name_, name, 50);
     }
 
-    void handleTaskImpl();
+    void handleTask();
 
 public:
     static constexpr auto servers = std::to_array<CyphalPortID>({
@@ -32,7 +32,7 @@ protected:
 };
 
 template <typename... Adapters>
-void TaskRespondGetInfo<Adapters...>::handleTaskImpl()
+void TaskRespondGetInfo<Adapters...>::handleTask()
 {
     if (TaskForServer<CyphalBuffer8, Adapters...>::buffer_.is_empty())
     {
@@ -75,7 +75,7 @@ void TaskRespondGetInfo<Adapters...>::handleTaskImpl()
                                             reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_node_GetInfo_Response_1_0_serialize_),
                                             servers[0], transfer->metadata.remote_node_id, transfer->metadata.transfer_id);
 //        log(LOG_LEVEL_DEBUG, "TaskRespondGetInfo: sent response %4d \r\n", transfer->metadata.remote_node_id);
-        log(LOG_LEVEL_DEBUG, "TaskRespondGetInfo::handleTaskImpl: shared counter %4d\r\n", transfer.use_count());
+        log(LOG_LEVEL_DEBUG, "TaskRespondGetInfo::handleTask: shared counter %4d\r\n", transfer.use_count());
 
     }
 }

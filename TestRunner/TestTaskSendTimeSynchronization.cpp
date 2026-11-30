@@ -62,7 +62,7 @@ TEST_CASE("TaskSendTimeSynchronization: handleTask publishes TimeSynchronization
     TaskSendTimeSynchronization task(&hrtc, 1000, 0, 0, adapters);
 
     // Execute the task
-    task.handleTaskImpl();
+    task.handleTask();
 
     // Check that a TimeSynchronization message was published on both adapters
     REQUIRE(loopard.buffer.size() == 1);
@@ -84,7 +84,7 @@ TEST_CASE("TaskSendTimeSynchronization: handleTask publishes TimeSynchronization
     Heap::loopardMemoryDeallocate(static_cast<uint8_t*>(transfer1.payload));
 
     REQUIRE(loopard.buffer.size() == 0);
-    task.handleTaskImpl();
+    task.handleTask();
     REQUIRE(loopard.buffer.size() == 1);
 
     // Verify the content of the published message on the first adapter

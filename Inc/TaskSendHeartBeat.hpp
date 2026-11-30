@@ -13,7 +13,7 @@ public:
     TaskSendHeartBeat() = delete;
     TaskSendHeartBeat(uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskWithPublication<Adapters...>(interval, tick, transfer_id, adapters) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 public:
     static constexpr auto publications = std::to_array<CyphalPortID>({
@@ -22,7 +22,7 @@ public:
 };
 
 template <typename... Adapters>
-void TaskSendHeartBeat<Adapters...>::handleTaskImpl()
+void TaskSendHeartBeat<Adapters...>::handleTask()
 {
     // @formatter:off
     uavcan_node_Heartbeat_1_0 data = {

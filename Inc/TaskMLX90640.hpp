@@ -79,7 +79,7 @@ public:
     uint32_t getBurstRemaining() const { return burstRemaining_; }
 
 public:
-    void handleTaskImpl() 
+    void handleTask() 
     {
         log(LOG_LEVEL_DEBUG, "TaskMLX90640 handled in state %d\r\n", static_cast<uint8_t>(state_));
 

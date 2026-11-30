@@ -13,13 +13,13 @@ public:
         , canard_adapter(adapter)
     {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 protected:
     CanardAdapter& canard_adapter;
 };
 
-inline void TaskCheckTxQueue::handleTaskImpl()
+inline void TaskCheckTxQueue::handleTask()
 {
 	log(LOG_LEVEL_DEBUG, "TaskCheckTxQueue queue capacity %d size %d\r\n", canard_adapter.que.capacity, canard_adapter.que.size);
     tx_drainer.irq_safe_drain();

@@ -27,7 +27,7 @@ public:
             payload_[i] = static_cast<uint8_t>(i);
     }
 
-    void handleTaskImpl()
+    void handleTask()
     {
         // Only generate a frame when the trigger fires
         if (!trigger_.trigger())

@@ -179,7 +179,7 @@ TEST_CASE("TaskRespondRegisterList: loops over indices until empty name and matc
         task.handleMessage(request);
         REQUIRE(task.getBufferSize() == 1);
 
-        task.handleTaskImpl();
+        task.handleTask();
         loopardMemoryFree(request->payload);
 
         REQUIRE(loopard1.buffer.size() == 1);
@@ -205,7 +205,7 @@ TEST_CASE("TaskRespondRegisterList: loops over indices until empty name and matc
     // Out-of-bounds index well past the end also returns an empty name
     auto oob_req = createListRequest(100, 99);
     task.handleMessage(oob_req);
-    task.handleTaskImpl();
+    task.handleTask();
     loopardMemoryFree(oob_req->payload);
 
     REQUIRE(loopard1.buffer.size() == 1);

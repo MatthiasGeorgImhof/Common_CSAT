@@ -24,7 +24,7 @@ public:
     TaskPositionService() = delete;
     TaskPositionService(Tracker &tracker, uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskWithPublication<Adapters...>(interval, tick, transfer_id, adapters), tracker_(tracker) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 public:
 static constexpr auto publications = std::to_array<CyphalPortID>({
@@ -37,7 +37,7 @@ private:
 };
 
 template <typename Tracker, typename... Adapters>
-void TaskPositionService<Tracker, Adapters...>::handleTaskImpl()
+void TaskPositionService<Tracker, Adapters...>::handleTask()
 {
     PositionSolution solution = tracker_.predict();
 

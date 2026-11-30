@@ -81,7 +81,7 @@ TEST_CASE("TaskRespondGetInfo: Handles GetInfo request and publishes response")
     CHECK(task.getBufferSize() == 1);
 
     // Execute the task
-    task.handleTaskImpl();
+    task.handleTask();
 
     // Verify that a response was published on both adapters
     CHECK(loopard1.buffer.size() == 1);

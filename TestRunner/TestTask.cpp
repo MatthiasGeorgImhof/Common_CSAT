@@ -11,11 +11,11 @@
 // Concrete Task implementations for testing
 class ConcreteTask : public Task {
 public:
-    ConcreteTask(uint32_t interval, uint32_t tick) : Task(interval, tick), handleTaskImplCalled(false), handleMessageCalled(false), transfer_data(0) {}
+    ConcreteTask(uint32_t interval, uint32_t tick) : Task(interval, tick), handleTaskCalled(false), handleMessageCalled(false), transfer_data(0) {}
     virtual ~ConcreteTask() {}
 
-    void handleTaskImpl() {
-        handleTaskImplCalled = true;
+    void handleTask() {
+        handleTaskCalled = true;
     }
 
     void handleMessage(std::shared_ptr<CyphalTransfer> transfer) {
@@ -26,7 +26,7 @@ public:
         handleMessageCalled = true;
     }
 
-    bool handleTaskImplCalled;
+    bool handleTaskCalled;
     std::shared_ptr<CyphalTransfer> last_transfer;
     bool handleMessageCalled;
     uint8_t transfer_data;
@@ -82,12 +82,12 @@ int8_t serialize_mock_fail(const void* const data, uint8_t* const payload, size_
 class ConcreteTaskWithPublication : public TaskWithPublication<MockAdapter> {
 public:
     ConcreteTaskWithPublication(uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<MockAdapter>& adapters) :
-        TaskWithPublication(interval, tick, transfer_id, adapters), handleTaskImplCalled(false), data(0) {}
+        TaskWithPublication(interval, tick, transfer_id, adapters), handleTaskCalled(false), data(0) {}
 
-    void handleTaskImpl() {
+    void handleTask() {
         uint8_t payload[10]; // Enough space for the example.  Adjust as needed.
         publish(sizeof(payload), payload, &data, &serialize_mock, 123);
-        handleTaskImplCalled = true;
+        handleTaskCalled = true;
     }
 
     void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {
@@ -98,7 +98,7 @@ public:
     const MockAdapter& getAdapter() const { return std::get<0>(adapters_); } // Add const version
 
 
-    bool handleTaskImplCalled;
+    bool handleTaskCalled;
     int data;
 };
 
@@ -106,7 +106,7 @@ class TaskFromBufferExpanded : public TaskFromBuffer<CyphalBuffer8> {
 public:
     TaskFromBufferExpanded(uint32_t interval, uint32_t tick) : TaskFromBuffer(interval, tick) {}
 
-    void handleTaskImpl() {
+    void handleTask() {
         // Implement the abstract method.  Can be empty if no action is required.
     }
 
@@ -120,13 +120,13 @@ public:
 class ConcreteTaskForServer : public TaskForServer<CyphalBuffer8, MockAdapter> {
 public:
     ConcreteTaskForServer(uint32_t interval, uint32_t tick, std::tuple<MockAdapter>& adapters) :
-        TaskForServer(interval, tick, adapters), handleTaskImplCalled(false), data(0) {}
+        TaskForServer(interval, tick, adapters), handleTaskCalled(false), data(0) {}
 
-    void handleTaskImpl() {
+    void handleTask() {
         // For simplicity, just publish a fixed payload when the task is handled
         uint8_t payload[10];
         publish(sizeof(payload), payload, &data, &serialize_mock, 123, 45, 67); // Example values
-        handleTaskImplCalled = true;
+        handleTaskCalled = true;
     }
 
     void handleMessage(std::shared_ptr<CyphalTransfer> transfer) {
@@ -138,7 +138,7 @@ public:
     MockAdapter& getAdapter() { return std::get<0>(adapters_); }
     const MockAdapter& getAdapter() const { return std::get<0>(adapters_); } // Add const version
 
-    bool handleTaskImplCalled;
+    bool handleTaskCalled;
     bool handleMessageCalled;
     int data;
     CyphalBuffer8 buffer; // Need to declare the buffer here
@@ -183,12 +183,12 @@ TEST_CASE("Task Execution Check") {
     // First check, should not execute since not enough time has passed
     HAL_SetTick(50);
     runTask(task);
-    CHECK(task.handleTaskImplCalled == false);
+    CHECK(task.handleTaskCalled == false);
 
     // Second check, enough time has passed, should execute
     HAL_SetTick(151);
     runTask(task);
-    CHECK(task.handleTaskImplCalled == true);
+    CHECK(task.handleTaskCalled == true);
 }
 
 TEST_CASE("Task Handle Message") {
@@ -213,12 +213,12 @@ TEST_CASE("TaskWithPublication Execution") {
     // First check, should not execute since not enough time has passed
     HAL_SetTick(50);
     runTask(task);
-    CHECK(task.handleTaskImplCalled == false);
+    CHECK(task.handleTaskCalled == false);
 
     // Second check, enough time has passed, should execute
     HAL_SetTick(151);
     runTask(task);
-    CHECK(task.handleTaskImplCalled == true);
+    CHECK(task.handleTaskCalled == true);
 }
 
 TEST_CASE("TaskWithPublication Publish") {
@@ -228,7 +228,7 @@ TEST_CASE("TaskWithPublication Publish") {
     HAL_SetTick(0);
 
     // Check if publish function calls adapter.cyphalTxPush
-    task.handleTaskImpl(); // Call the internal handleTaskImpl which calls publish
+    task.handleTask(); // Call the internal handleTask which calls publish
     auto& adapter = task.getAdapter(); // Use the accessor method
     CHECK(adapter.timeout_us_ == 0);
     CHECK(adapter.metadata_.priority == CyphalPriorityNominal);
@@ -239,23 +239,23 @@ TEST_CASE("TaskWithPublication Publish") {
 
 TEST_CASE("TaskWithPublication Publish - Serialization Failure") {
     std::tuple<MockAdapter> adapters;
-    ConcreteTaskWithPublication task(100, 50, 0, adapters); // Or modify handleTaskImpl
+    ConcreteTaskWithPublication task(100, 50, 0, adapters); // Or modify handleTask
     task.initialize(0);
     HAL_SetTick(0);
 
     // the serialize function pointer (using a lambda for simplicity):
-     auto old_handleTaskImplCalled = task.handleTaskImplCalled; // Save the original state
-    task.handleTaskImplCalled = false;
-    // Create an anonymous class derived from ConcreteTaskWithPublication, handleTaskImpl
+     auto old_handleTaskCalled = task.handleTaskCalled; // Save the original state
+    task.handleTaskCalled = false;
+    // Create an anonymous class derived from ConcreteTaskWithPublication, handleTask
       class ConcreteTaskWithPublicationOverride : public ConcreteTaskWithPublication {
       public:
           ConcreteTaskWithPublicationOverride(uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<MockAdapter>& adapters) :
               ConcreteTaskWithPublication(interval, tick, transfer_id, adapters) {}
 
-          void handleTaskImpl() {
+          void handleTask() {
              uint8_t payload[10]; // Enough space for the example.  Adjust as needed.
              publish(sizeof(payload), payload, &data, &serialize_mock_fail, 123);
-             handleTaskImplCalled = true;
+             handleTaskCalled = true;
           }
       };
 
@@ -263,10 +263,10 @@ TEST_CASE("TaskWithPublication Publish - Serialization Failure") {
       taskOverride.initialize(0);
       HAL_SetTick(0);
 
-      taskOverride.handleTaskImpl();  // Execute the task
+      taskOverride.handleTask();  // Execute the task
 
-    CHECK(task.handleTaskImplCalled == old_handleTaskImplCalled); //The original hasn't been called
-    CHECK(taskOverride.handleTaskImplCalled == true); // But the has.
+    CHECK(task.handleTaskCalled == old_handleTaskCalled); //The original hasn't been called
+    CHECK(taskOverride.handleTaskCalled == true); // But the has.
     // How to check the log is tricky because of Logger.hpp - can inject a mock logger if needed.
     //  For now, manually verify in output.
 }
@@ -362,12 +362,12 @@ TEST_CASE("ConcreteTaskForServer Execution") {
     // First check, should not execute since not enough time has passed
     HAL_SetTick(50);
     runTask(task);
-    CHECK(task.handleTaskImplCalled == false);
+    CHECK(task.handleTaskCalled == false);
 
     // Second check, enough time has passed, should execute
     HAL_SetTick(151);
     runTask(task);
-    CHECK(task.handleTaskImplCalled == true);
+    CHECK(task.handleTaskCalled == true);
 }
 
 TEST_CASE("ConcreteTaskForServer Publish") {
@@ -377,8 +377,8 @@ TEST_CASE("ConcreteTaskForServer Publish") {
     HAL_SetTick(0);
     uint8_t transfer_id = 67;
 
-    // Call handleTaskImpl, which should call publish
-    task.handleTaskImpl();
+    // Call handleTask, which should call publish
+    task.handleTask();
 
     // Check that the adapter's cyphalTxPush was called with the correct arguments
     auto& adapter = task.getAdapter();
@@ -419,16 +419,16 @@ TEST_CASE("ConcreteTaskForServer Publish - Serialization Failure") {
     task.initialize(0);
     HAL_SetTick(0);
 
-    // Create an anonymous class derived from ConcreteTaskForServer, handleTaskImpl
+    // Create an anonymous class derived from ConcreteTaskForServer, handleTask
     class ConcreteTaskForServerOverride : public ConcreteTaskForServer {
     public:
         ConcreteTaskForServerOverride(uint32_t interval, uint32_t tick, std::tuple<MockAdapter>& adapters) :
             ConcreteTaskForServer(interval, tick, adapters) {}
 
-        void handleTaskImpl() {
+        void handleTask() {
             uint8_t payload[10];
             publish(sizeof(payload), payload, &data, &serialize_mock_fail, 123, 45, 67);
-            handleTaskImplCalled = true;
+            handleTaskCalled = true;
         }
     };
 
@@ -436,8 +436,8 @@ TEST_CASE("ConcreteTaskForServer Publish - Serialization Failure") {
     taskOverride.initialize(0);
     HAL_SetTick(0);
 
-    taskOverride.handleTaskImpl();  // Execute the task
-    CHECK(taskOverride.handleTaskImplCalled == true);
+    taskOverride.handleTask();  // Execute the task
+    CHECK(taskOverride.handleTaskCalled == true);
 
     // Add additional checks as needed to verify that the error is handled correctly.
     // For example, you could check that a log message was generated.
@@ -454,11 +454,11 @@ TEST_CASE("ConcreteTaskForServer Publish - Zero Payload") {
         ConcreteTaskForServerOverride(uint32_t interval, uint32_t tick, std::tuple<MockAdapter>& adapters) :
             ConcreteTaskForServer(interval, tick, adapters) {}
 
-        void handleTaskImpl() {
+        void handleTask() {
             uint8_t *payload = nullptr;
             size_t payload_size = 0;
             publish(payload_size, payload, &data, &serialize_mock, 123, 45, 67);
-            handleTaskImplCalled = true;
+            handleTaskCalled = true;
         }
     };
 
@@ -466,9 +466,9 @@ TEST_CASE("ConcreteTaskForServer Publish - Zero Payload") {
     taskOverride.initialize(0);
     HAL_SetTick(0);
 
-    taskOverride.handleTaskImpl();  // Execute the task
+    taskOverride.handleTask();  // Execute the task
     auto& adapter = taskOverride.getAdapter(); // Use the accessor method
     CHECK(adapter.payload_size_ == 0);
-    CHECK(taskOverride.handleTaskImplCalled == true);
+    CHECK(taskOverride.handleTaskCalled == true);
 
 }

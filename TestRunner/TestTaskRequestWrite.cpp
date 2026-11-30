@@ -211,7 +211,7 @@ public:
     {
     }
 
-    using TaskRequestWrite<Heap, ImageInputStream, Adapters...>::handleTaskImpl;
+    using TaskRequestWrite<Heap, ImageInputStream, Adapters...>::handleTask;
     using TaskRequestWrite<Heap, ImageInputStream, Adapters...>::buffer_;
 };
 
@@ -286,7 +286,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle")
     CHECK(task.buffer_.size() == 0);
 
     // First Task Execution: Sends the initial transfer
-    task.handleTaskImpl(); // Calls Request() and Respond()
+    task.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -308,7 +308,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle")
     auto ret_transfer = createWriteResponse(uavcan_file_Error_1_0_OK, transfer.metadata.transfer_id, client_node_id, server_node_id);
     response = unpackResponse(ret_transfer);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -330,7 +330,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle")
     ret_transfer = createWriteResponse(uavcan_file_Error_1_0_OK, transfer.metadata.transfer_id, client_node_id, server_node_id);
     response = unpackResponse(ret_transfer);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -351,7 +351,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle")
     ret_transfer = createWriteResponse(uavcan_file_Error_1_0_OK, transfer.metadata.transfer_id, client_node_id, server_node_id);
     response = unpackResponse(ret_transfer);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 0);
     CHECK(task.buffer_.size() == 0);
 }
@@ -404,7 +404,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
     CHECK(task.buffer_.size() == 0);
 
     // First Task Execution: Sends the initial transfer
-    task.handleTaskImpl(); // Calls Request() and Respond()
+    task.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -419,7 +419,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
 
     auto ret_transfer = createWriteResponse(uavcan_file_Error_1_0_IO_ERROR, transfer.metadata.transfer_id, client_node_id, server_node_id);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -440,7 +440,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
 
     ret_transfer = createWriteResponse(uavcan_file_Error_1_0_OK , transfer.metadata.transfer_id, client_node_id, server_node_id);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -460,7 +460,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
 
     ret_transfer = createWriteResponse(uavcan_file_Error_1_0_IO_ERROR, transfer.metadata.transfer_id, client_node_id, server_node_id);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -482,7 +482,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
 
     ret_transfer = createWriteResponse(uavcan_file_Error_1_0_OK, transfer.metadata.transfer_id, client_node_id, server_node_id);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -501,7 +501,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
 
     ret_transfer = createWriteResponse(uavcan_file_Error_1_0_IO_ERROR, transfer.metadata.transfer_id, client_node_id, server_node_id);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
 
@@ -523,7 +523,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
     ret_transfer = createWriteResponse(uavcan_file_Error_1_0_IO_ERROR, transfer.metadata.transfer_id, client_node_id, server_node_id);
     response = unpackResponse(ret_transfer);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task.buffer_.size() == 0);
     loopard.buffer.clear();
@@ -531,7 +531,7 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
     ret_transfer = createWriteResponse(uavcan_file_Error_1_0_OK, transfer.metadata.transfer_id, client_node_id, server_node_id);
     response = unpackResponse(ret_transfer);
     task.handleMessage(ret_transfer);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard.buffer.size() == 0);
     CHECK(task.buffer_.size() == 0);
 }

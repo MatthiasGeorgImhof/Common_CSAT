@@ -144,7 +144,7 @@ TEST_CASE("TaskMagnetorquer processes OrientationSolution when q_desired is vali
 
     auto transfer2 = createOrientationSolutionTransfer(123);
     task.handleMessage(transfer2);
-    task.handleTaskImpl();
+    task.handleTask();
 }
 
 TEST_CASE("TaskMagnetorquer skips OrientationSolution if q_desired is invalid")
@@ -165,7 +165,7 @@ TEST_CASE("TaskMagnetorquer skips OrientationSolution if q_desired is invalid")
 
     auto transfer = createOrientationSolutionTransfer(123);
     task.handleMessage(transfer);
-    task.handleTaskImpl(); // Should skip due to invalid q_desired
+    task.handleTask(); // Should skip due to invalid q_desired
 }
 
 TEST_CASE("TaskMagnetorquer skips empty buffer")
@@ -183,7 +183,7 @@ TEST_CASE("TaskMagnetorquer skips empty buffer")
          {&GPIOE, GPIO_PIN_5, &GPIOE, GPIO_PIN_6}}};
 
     TaskMagnetorquer<DummyAdapter &> task(config, 100, 0, adapters);
-    task.handleTaskImpl(); // Should do nothing
+    task.handleTask(); // Should do nothing
 }
 
 TEST_CASE("TaskMagnetorquer sets correct PWM and GPIO states") {
@@ -214,7 +214,7 @@ TEST_CASE("TaskMagnetorquer sets correct PWM and GPIO states") {
     // Provide orientation solution
     auto transfer2 = createOrientationSolutionTransfer(123);
     task.handleMessage(transfer2);
-    task.handleTaskImpl();
+    task.handleTask();
 
     // PWM checks
     CHECK(is_pwm_started(&htim16, TIM_CHANNEL_1));

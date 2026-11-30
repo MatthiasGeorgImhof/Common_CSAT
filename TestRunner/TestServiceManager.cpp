@@ -27,7 +27,7 @@ public:
 
     int run_count = 0;
 
-    void handleTaskImpl() { ++run_count; }
+    void handleTask() { ++run_count; }
 };
 
 // Message subscriber task
@@ -44,7 +44,7 @@ public:
     int rx_count = 0;
     CyphalPortID last_rx_port = 0;
 
-    void handleTaskImpl()
+    void handleTask()
     {
         ++run_count;
         while (!buffer_.is_empty())
@@ -69,7 +69,7 @@ public:
 
     int run_count = 0;
 
-    void handleTaskImpl() { ++run_count; }
+    void handleTask() { ++run_count; }
 
 private:
     inline static std::tuple<> empty_adapters{};
@@ -88,7 +88,7 @@ public:
 
     int rx_count = 0;
 
-    void handleTaskImpl()
+    void handleTask()
     {
         while (!buffer_.is_empty())
         {
@@ -117,7 +117,7 @@ public:
 
     int rx_count = 0;
 
-    void handleTaskImpl()
+    void handleTask()
     {
         while (!buffer_.is_empty())
         {

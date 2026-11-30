@@ -201,7 +201,7 @@ TEST_CASE("TaskPositionService Test with GNSSandAccelPosition")
         // GNSS returns cm!
         gnss.setPosition(static_cast<int32_t>(x * 1e2f), static_cast<int32_t>(y * 1e2f), static_cast<int32_t>(z * 1e2f));
         imu.setAcceleration(ax0, ay0, az0);
-        task.handleTaskImpl();
+        task.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         auto transfer = loopard.buffer.pop();
@@ -306,7 +306,7 @@ TEST_CASE("TaskPositionService Test with GNSSandAccelPosition: noisy measurement
         // GNSS returns cm!
         gnss.setPosition(static_cast<int32_t>(x_ * 1e2f), static_cast<int32_t>(y_ * 1e2f), static_cast<int32_t>(z_ * 1e2f));
         imu.setAcceleration(ax_, ay_, az_);
-        task.handleTaskImpl();
+        task.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         auto transfer = loopard.buffer.pop();
@@ -418,7 +418,7 @@ TEST_CASE("TaskPositionService Test with SGP4andGNSSandPosition")
         gnss.setPosition(static_cast<int32_t>(xg * 1e2f), static_cast<int32_t>(yg * 1e2f), static_cast<int32_t>(zg * 1e2f));
         sgp4.setPosition(xs, ys, zs);
         sgp4.setVelocity(vxs, vys, vzs);
-        task.handleTaskImpl();
+        task.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         auto transfer = loopard.buffer.pop();
@@ -508,7 +508,7 @@ TEST_CASE("plain SGP4: send position 2025 6 25 18 0 0")
     CHECK(tle.revolutionNumberAtEpoch == data.revolutionNumberAtEpoch);
 
     CHECK(loopard.buffer.is_empty());
-    task->handleTaskImpl();
+    task->handleTask();
     REQUIRE(loopard.buffer.size() == 1);
 
     auto transfer = loopard.buffer.pop();
@@ -595,7 +595,7 @@ TEST_CASE("plain SGP4: send position 2025 7 6 20 43 13")
     CHECK(tle.revolutionNumberAtEpoch == data.revolutionNumberAtEpoch);
 
     CHECK(loopard.buffer.is_empty());
-    task->handleTaskImpl();
+    task->handleTask();
     REQUIRE(loopard.buffer.size() == 1);
 
     auto transfer = loopard.buffer.pop();

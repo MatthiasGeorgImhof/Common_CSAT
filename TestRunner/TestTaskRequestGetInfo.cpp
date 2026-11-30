@@ -67,7 +67,7 @@ class MockTaskRequestGetInfo : public TaskRequestGetInfo<Adapters...>
 public:
     MockTaskRequestGetInfo(uint32_t interval, uint32_t tick, CyphalNodeID node_id, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskRequestGetInfo<Adapters...>(interval, tick, node_id, transfer_id, adapters) {}
 
-    using TaskRequestGetInfo<Adapters...>::handleTaskImpl; // Expose
+    using TaskRequestGetInfo<Adapters...>::handleTask; // Expose
     using TaskRequestGetInfo<Adapters...>::handleMessage;
     size_t getBufferSize() const { return TaskRequestGetInfo<Adapters...>::buffer_.size(); }
     using TaskRequestGetInfo<Adapters...>::buffer_;
@@ -108,7 +108,7 @@ TEST_CASE("TaskRequestGetInfo: Sends GetInfo request and handles response")
 
     // Initial state: Buffer is empty, so a request should be sent
     CHECK(task.getBufferSize() == 0);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard1.buffer.size() == 1);
     CHECK(loopard2.buffer.size() == 1);
 
@@ -134,7 +134,7 @@ TEST_CASE("TaskRequestGetInfo: Sends GetInfo request and handles response")
     // Now the buffer should have one response
     CHECK(task.getBufferSize() == 1);
 
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(loopard1.buffer.size() == 0); // No new publish
     CHECK(loopard2.buffer.size() == 0); // No new publish
 

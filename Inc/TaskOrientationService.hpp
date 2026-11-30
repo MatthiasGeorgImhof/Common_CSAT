@@ -25,7 +25,7 @@ public:
     TaskOrientationService() = delete;
     TaskOrientationService(Tracker &tracker, uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskWithPublication<Adapters...>(interval, tick, transfer_id, adapters), tracker_(tracker) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 public:
     static constexpr auto publications = std::to_array<CyphalPortID>({
@@ -37,7 +37,7 @@ private:
 };
 
 template <typename Tracker, typename... Adapters>
-void TaskOrientationService<Tracker, Adapters...>::handleTaskImpl()
+void TaskOrientationService<Tracker, Adapters...>::handleTask()
 {
     OrientationSolution solution = tracker_.predict();
     _4111spyglass_sat_solution_OrientationSolution_0_1 data{};

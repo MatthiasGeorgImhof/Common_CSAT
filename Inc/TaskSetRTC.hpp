@@ -23,8 +23,7 @@ public:
 	TaskSetRTC(GNSS &gnss, RTC_HandleTypeDef *hrtc, uint32_t interval, uint32_t tick) :
 		Task(interval, tick), hrtc_(hrtc), gnss_(gnss) {}
 
-	void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {};
-    void handleTaskImpl();
+    void handleTask();
 
 private:
     RTC_HandleTypeDef *hrtc_;
@@ -32,7 +31,7 @@ private:
 };
 
 template <typename GNSS>
-void TaskSetRTC<GNSS>::handleTaskImpl()
+void TaskSetRTC<GNSS>::handleTask()
 {
     {
         std::optional<UTCTime> utctime = gnss_.getNavTimeUTC();

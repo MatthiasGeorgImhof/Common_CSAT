@@ -25,7 +25,7 @@ public:
     TaskProcessHeartBeat() = delete;
     TaskProcessHeartBeat(uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskProcessHeartBeatBase(interval, tick), adapters_(adapters) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 public:
     static constexpr auto subscriptions = std::to_array<CyphalPortID>({
@@ -37,7 +37,7 @@ private:
 };
 
 template <typename... Adapters>
-void TaskProcessHeartBeat<Adapters...>::handleTaskImpl()
+void TaskProcessHeartBeat<Adapters...>::handleTask()
 {
     // Process all transfers in the buffer
 	size_t count = this->buffer_.size();

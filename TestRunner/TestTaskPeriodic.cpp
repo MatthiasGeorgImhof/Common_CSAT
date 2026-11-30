@@ -48,9 +48,9 @@ TEST_CASE("TaskPeriodic: invokes object callback with ctx")
         100);
 
     CHECK(counter.ticks == 0);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(counter.ticks == 3);
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(counter.ticks == 6);
 }
 
@@ -59,11 +59,11 @@ TEST_CASE("TaskPeriodic: invokes free-function callback and safely ignores null 
     g_free_fn_calls = 0;
 
     TaskPeriodic fn_task([](void*) -> bool { return dummy_free_callback(); }, nullptr, 100, 0);
-    fn_task.handleTaskImpl();
-    fn_task.handleTaskImpl();
+    fn_task.handleTask();
+    fn_task.handleTask();
     CHECK(g_free_fn_calls == 2);
     TaskPeriodic null_task(nullptr, nullptr, 100, 0);
-    null_task.handleTaskImpl();       // must not crash
+    null_task.handleTask();       // must not crash
     null_task.handleMessage(nullptr); // no-op
 }
 
@@ -80,6 +80,6 @@ TEST_CASE("TaskHelpers: register_periodic binds member methods and free function
         &counter,
         250,
         100);
-    direct.handleTaskImpl();
+    direct.handleTask();
     CHECK(counter.ticks == 15);
 }

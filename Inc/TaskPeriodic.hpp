@@ -18,7 +18,7 @@ public:
 
     void handleMessage(std::shared_ptr<CyphalTransfer>) {}
 
-    void handleTaskImpl() 
+    void handleTask() 
     {
         bool ok{false};
         if (cb_)

@@ -77,7 +77,7 @@ public:
 	{
 	}
 
-	void handleTaskImpl() 
+	void handleTask() 
 	{
 		auto &buf = TaskForServer<CyphalBuffer8, Adapters...>::buffer_;
 		if (buf.is_empty())

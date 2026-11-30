@@ -22,7 +22,7 @@ public:
     TaskDetumbler() = delete;
     TaskDetumbler(const DetumblerSystem::Config &detumbler_config, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskDetumblerBase(interval, tick), adapters_(adapters), detumbler_(detumbler_config) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 public:
     static constexpr auto subscriptions = std::to_array<CyphalPortID>({
@@ -35,7 +35,7 @@ private:
 };
 
 template <typename... Adapters>
-void TaskDetumbler<Adapters...>::handleTaskImpl()
+void TaskDetumbler<Adapters...>::handleTask()
 {
     if (this->buffer_.size() == 1)
     {

@@ -162,7 +162,7 @@ TEST_CASE("TaskRequestWrite end-to-end with Buffer")
     // --------------------------------------------------------
     // Step 1: INIT
     // --------------------------------------------------------
-    writer.handleTaskImpl(); // request() → SEND_INIT → WAIT_INIT
+    writer.handleTask(); // request() → SEND_INIT → WAIT_INIT
     CHECK(writer.getState() == Writer::State::WAIT_INIT);
 
     writer.injectOkResponse(); // WAIT_INIT → SEND_TRANSFER
@@ -174,7 +174,7 @@ TEST_CASE("TaskRequestWrite end-to-end with Buffer")
     while (writer.getState() == Writer::State::SEND_TRANSFER ||
            writer.getState() == Writer::State::WAIT_TRANSFER)
     {
-        writer.handleTaskImpl(); // SEND_TRANSFER → WAIT_TRANSFER
+        writer.handleTask(); // SEND_TRANSFER → WAIT_TRANSFER
 
         if (writer.getState() == Writer::State::WAIT_TRANSFER)
         {
@@ -188,7 +188,7 @@ TEST_CASE("TaskRequestWrite end-to-end with Buffer")
     // --------------------------------------------------------
     // Step 3: DONE is fire-and-forget in current implementation
     // --------------------------------------------------------
-    writer.handleTaskImpl(); // SEND_DONE → SEND_DONE (no WAIT_DONE / reset implemented)
+    writer.handleTask(); // SEND_DONE → SEND_DONE (no WAIT_DONE / reset implemented)
 
     CHECK(writer.getState() == Writer::State::WAIT_DONE);
 
@@ -206,7 +206,7 @@ public:
     {
     }
 
-    void handleTaskImpl()
+    void handleTask()
     {
         if (published_)
             return;
@@ -282,13 +282,13 @@ TEST_CASE("Full pipeline: MockTaskMLX90640 → Buffer → ImageInputStream → T
     // Step 1: MLX task publishes a frame
     // --------------------------------------------------------
     CHECK(stream.is_empty());
-    mlx.handleTaskImpl();
+    mlx.handleTask();
     CHECK(!stream.is_empty());
 
     // --------------------------------------------------------
     // Step 2: Writer INIT
     // --------------------------------------------------------
-    writer.handleTaskImpl(); // SEND_INIT → WAIT_INIT
+    writer.handleTask(); // SEND_INIT → WAIT_INIT
     CHECK(writer.getState() == Writer::State::WAIT_INIT);
 
     writer.injectOkResponse(); // WAIT_INIT → SEND_TRANSFER
@@ -300,7 +300,7 @@ TEST_CASE("Full pipeline: MockTaskMLX90640 → Buffer → ImageInputStream → T
     while (writer.getState() == Writer::State::SEND_TRANSFER ||
            writer.getState() == Writer::State::WAIT_TRANSFER)
     {
-        writer.handleTaskImpl();
+        writer.handleTask();
 
         if (writer.getState() == Writer::State::WAIT_TRANSFER)
         {
@@ -313,7 +313,7 @@ TEST_CASE("Full pipeline: MockTaskMLX90640 → Buffer → ImageInputStream → T
     // --------------------------------------------------------
     // Step 4: DONE (fire-and-forget in current MVP)
     // --------------------------------------------------------
-    writer.handleTaskImpl();
+    writer.handleTask();
     CHECK(writer.getState() == Writer::State::WAIT_DONE);
 
     // --------------------------------------------------------

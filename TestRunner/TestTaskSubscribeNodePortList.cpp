@@ -96,7 +96,7 @@ std::shared_ptr<CyphalTransfer> createNodePortListTransfer(const std::vector<Cyp
     return std::make_shared<CyphalTransfer>(transfer);
 }
 
-TEST_CASE("TaskSubscribeNodePortList: handleTaskImpl subscribes to ports in NodePortList")
+TEST_CASE("TaskSubscribeNodePortList: handleTask subscribes to ports in NodePortList")
 {
     SubscriptionManager subscription_manager;
     DummyAdapter adapter1(1), adapter2(2);
@@ -116,7 +116,7 @@ TEST_CASE("TaskSubscribeNodePortList: handleTaskImpl subscribes to ports in Node
 
     // Route transfer through ServiceManager to the task's buffer
     sm.handleMessage(transfer);
-    sm.getTask<TSubscribe>().handleTaskImpl();
+    sm.getTask<TSubscribe>().handleTask();
 
     CHECK(adapter1.subscribe_count == 3);
     CHECK(adapter2.subscribe_count == 3);
@@ -151,7 +151,7 @@ TEST_CASE("TaskSubscribeNodePortList: compile-time kNodePorts and subscribeAll w
     CHECK(adapter2.last_port_id == uavcan_node_port_List_1_0_FIXED_PORT_ID_);
 }
 
-TEST_CASE("TaskSubscribeNodePortList: handleTaskImpl subscribes to client and server ports in NodePortList")
+TEST_CASE("TaskSubscribeNodePortList: handleTask subscribes to client and server ports in NodePortList")
 {
     SubscriptionManager subscription_manager;
     DummyAdapter adapter1(1), adapter2(2);
@@ -171,7 +171,7 @@ TEST_CASE("TaskSubscribeNodePortList: handleTaskImpl subscribes to client and se
     std::shared_ptr<CyphalTransfer> transfer = createNodePortListTransfer(publishers, subscribers, clients, servers);
 
     sm.handleMessage(transfer);
-    sm.getTask<TSubscribe>().handleTaskImpl();
+    sm.getTask<TSubscribe>().handleTask();
 
     CHECK(adapter1.subscribe_count == 1);
     CHECK(adapter2.subscribe_count == 1);

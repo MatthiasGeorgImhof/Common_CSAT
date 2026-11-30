@@ -84,7 +84,7 @@ TEST_CASE("TaskRegisterServer Tests")
                                                                                                   reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_register_Access_Request_1_0_serialize_),
                                                                                                   uavcan_register_Access_1_0_FIXED_PORT_ID_, CyphalTransferKindRequest, static_cast<CyphalNodeID>(11)));
         task_register_server.handleMessage(request);
-        task_register_server.handleTaskImpl();
+        task_register_server.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         CyphalTransfer response = loopard.buffer.pop();
@@ -111,7 +111,7 @@ TEST_CASE("TaskRegisterServer Tests")
                                                                                                   reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_register_Access_Request_1_0_serialize_),
                                                                                                   uavcan_register_Access_1_0_FIXED_PORT_ID_, CyphalTransferKindRequest, static_cast<CyphalNodeID>(11)));
         task_register_server.handleMessage(request);
-        task_register_server.handleTaskImpl();
+        task_register_server.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         CyphalTransfer response = loopard.buffer.pop();
@@ -138,7 +138,7 @@ TEST_CASE("TaskRegisterServer Tests")
                                                                                                   reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(uavcan_register_Access_Request_1_0_serialize_),
                                                                                                   uavcan_register_Access_1_0_FIXED_PORT_ID_, CyphalTransferKindRequest, static_cast<CyphalNodeID>(11)));
         task_register_server.handleMessage(request);
-        task_register_server.handleTaskImpl();
+        task_register_server.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         CyphalTransfer response = loopard.buffer.pop();

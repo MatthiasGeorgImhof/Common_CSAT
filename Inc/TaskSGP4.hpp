@@ -145,7 +145,7 @@ public:
     TaskSGP4() = delete;
     TaskSGP4(SGP4 &sgp4, uint32_t interval, uint32_t tick) : TaskFromBuffer(interval, tick), sgp4_(sgp4) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 private:
     void processTLEMessages();
@@ -194,7 +194,7 @@ void TaskSGP4::processTLEMessages()
     }
 }
 
-void TaskSGP4::handleTaskImpl()
+void TaskSGP4::handleTask()
 {
     // Process all transfers in the buffer
     processTLEMessages();

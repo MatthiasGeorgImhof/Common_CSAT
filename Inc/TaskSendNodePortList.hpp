@@ -45,8 +45,7 @@ public:
 
     void setNodePorts(NodePortView ports) { ports_ = ports; }
 
-    void handleTaskImpl();
-    void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {}
+    void handleTask();
 
 private:
     static void populateFromPortView(uavcan_node_port_List_1_0 &data, NodePortView ports)
@@ -89,7 +88,7 @@ private:
 };
 
 template <typename... Adapters>
-void TaskSendNodePortList<Adapters...>::handleTaskImpl()
+void TaskSendNodePortList<Adapters...>::handleTask()
 {
     uavcan_node_port_List_1_0 data{};
     populateFromPortView(data, ports_);

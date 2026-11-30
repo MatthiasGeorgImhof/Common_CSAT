@@ -165,7 +165,7 @@ public:
     {
     }
 
-    using TaskRequestWrite<Heap, ImageInputStream, Adapters...>::handleTaskImpl;
+    using TaskRequestWrite<Heap, ImageInputStream, Adapters...>::handleTask;
     using TaskRequestWrite<Heap, ImageInputStream, Adapters...>::buffer_;
 };
 
@@ -179,7 +179,7 @@ public:
     {
     }
 
-    using TaskRespondWrite<Heap, ImageInputStream, Adapters...>::handleTaskImpl;
+    using TaskRespondWrite<Heap, ImageInputStream, Adapters...>::handleTask;
     using TaskRespondWrite<Heap, ImageInputStream, Adapters...>::buffer_;
 };
 
@@ -255,7 +255,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles small write")
     CHECK(task_response.buffer_.size() == 0);
 
     // First Task Execution: Sends the initial request
-    task_request.handleTaskImpl(); // Calls Request() and Respond()
+    task_request.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_request.buffer_.size() == 0);
 
@@ -264,7 +264,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles small write")
     CHECK(request.offset == 0);
     loopard.buffer.clear();
     task_response.buffer_.push(transfer);
-    task_response.handleTaskImpl();
+    task_response.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_response.buffer_.size() == 0);
 
@@ -274,7 +274,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles small write")
     CHECK(response._error.value == uavcan_file_Error_1_0_OK);
     loopard.buffer.clear();
     task_request.buffer_.push(transfer);
-    task_request.handleTaskImpl(); // Calls Request() and Respond()
+    task_request.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_request.buffer_.size() == 0);
 
@@ -285,7 +285,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles small write")
     CHECK(strncmp(reinterpret_cast<char *>(request.data.value.elements), reinterpret_cast<char *>(test_data.data()), test_data.size()) == 0);
     loopard.buffer.clear();
     task_response.buffer_.push(transfer);
-    task_response.handleTaskImpl();
+    task_response.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_response.buffer_.size() == 0);
 
@@ -295,7 +295,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles small write")
     CHECK(response._error.value == uavcan_file_Error_1_0_OK);
     loopard.buffer.clear();
     task_request.buffer_.push(transfer);
-    task_request.handleTaskImpl(); // Calls Request() and Respond()
+    task_request.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_request.buffer_.size() == 0);
 
@@ -305,7 +305,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles small write")
     CHECK(request.data.value.count == 0);
     loopard.buffer.clear();
     task_response.buffer_.push(transfer);
-    task_response.handleTaskImpl();
+    task_response.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_response.buffer_.size() == 0);
 }
@@ -360,7 +360,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles large write")
     CHECK(task_response.buffer_.size() == 0);
 
     // First Task Execution: Sends the initial request
-    task_request.handleTaskImpl(); // Calls Request() and Respond()
+    task_request.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_request.buffer_.size() == 0);
 
@@ -369,7 +369,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles large write")
     CHECK(request.offset == 0);
     loopard.buffer.clear();
     task_response.buffer_.push(transfer);
-    task_response.handleTaskImpl();
+    task_response.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_response.buffer_.size() == 0);
 
@@ -379,7 +379,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles large write")
     CHECK(response._error.value == uavcan_file_Error_1_0_OK);
     loopard.buffer.clear();
     task_request.buffer_.push(transfer);
-    task_request.handleTaskImpl(); // Calls Request() and Respond()
+    task_request.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_request.buffer_.size() == 0);
 
@@ -390,7 +390,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles large write")
     CHECK(strncmp(reinterpret_cast<char *>(request.data.value.elements), reinterpret_cast<char *>(test_data.data()), test_data.size()) == 0);
     loopard.buffer.clear();
     task_response.buffer_.push(transfer);
-    task_response.handleTaskImpl();
+    task_response.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_response.buffer_.size() == 0);
 
@@ -400,7 +400,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles large write")
     CHECK(response._error.value == uavcan_file_Error_1_0_OK);
     loopard.buffer.clear();
     task_request.buffer_.push(transfer);
-    task_request.handleTaskImpl(); // Calls Request() and Respond()
+    task_request.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_request.buffer_.size() == 0);
 
@@ -411,7 +411,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles large write")
     CHECK(strncmp(reinterpret_cast<char *>(request.data.value.elements), reinterpret_cast<char *>(test_data.data()), test_data.size()) == 0);
     loopard.buffer.clear();
     task_response.buffer_.push(transfer);
-    task_response.handleTaskImpl();
+    task_response.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_response.buffer_.size() == 0);
 
@@ -421,7 +421,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles large write")
     CHECK(response._error.value == uavcan_file_Error_1_0_OK);
     loopard.buffer.clear();
     task_request.buffer_.push(transfer);
-    task_request.handleTaskImpl(); // Calls Request() and Respond()
+    task_request.handleTask(); // Calls Request() and Respond()
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_request.buffer_.size() == 0);
 
@@ -431,7 +431,7 @@ TEST_CASE("TaskRequestWrite - TaskRequestWrite: Handles large write")
     CHECK(request.data.value.count == 0);
     loopard.buffer.clear();
     task_response.buffer_.push(transfer);
-    task_response.handleTaskImpl();
+    task_response.handleTask();
     CHECK(loopard.buffer.size() == 1);
     CHECK(task_response.buffer_.size() == 0);
 }

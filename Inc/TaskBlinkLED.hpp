@@ -10,15 +10,14 @@ public:
 TaskBlinkLED() = delete;
 TaskBlinkLED(uint32_t interval, uint32_t tick) : Task(interval, tick) {}
 
-	void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {};
-    void handleTaskImpl();
+    void handleTask();
 
 protected:
 	LEDPin led_pin_;
 };
 
 template<typename LEDPin>
-void TaskBlinkLED<LEDPin>::handleTaskImpl()
+void TaskBlinkLED<LEDPin>::handleTask()
 {
 	led_pin_.toggle();
 }

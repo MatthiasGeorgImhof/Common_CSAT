@@ -29,7 +29,7 @@ TEST_CASE("ServiceManager contains TBlink with expected configuration")
     CHECK(service_manager.getTask<TBlink>().getShift() == tick);
 }
 
-TEST_CASE("TaskBlinkLED::handleTaskImpl toggles GPIO Pin") {
+TEST_CASE("TaskBlinkLED::handleTask toggles GPIO Pin") {
     // Create an instance of TaskBlinkLED
     uint32_t interval = 100;
     uint32_t tick = 0;
@@ -40,11 +40,11 @@ TEST_CASE("TaskBlinkLED::handleTaskImpl toggles GPIO Pin") {
     CHECK(HAL_GPIO_ReadPin(&GPIOx, GPIO_PIN_5) == GPIO_PIN_RESET);
 
     // Execute the task, which should toggle the pin
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(HAL_GPIO_ReadPin(&GPIOx, GPIO_PIN_5) == GPIO_PIN_SET);
 
     // Execute the task again, which should toggle the pin back
-    task.handleTaskImpl();
+    task.handleTask();
     CHECK(HAL_GPIO_ReadPin(&GPIOx, GPIO_PIN_5) == GPIO_PIN_RESET);
 }
 

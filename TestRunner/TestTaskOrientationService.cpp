@@ -140,7 +140,7 @@ TEST_CASE("TaskOrientationService Test with GyrMagOrientation")
         
         imu.setGyroscope(gx, gy, gz);
         imu.setMagnetometer(mx, my, mz);
-        task.handleTaskImpl();
+        task.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         auto transfer = loopard.buffer.pop();
@@ -210,7 +210,7 @@ TEST_CASE("TaskOrientationService Test with AccGyrOrientation")
         imu.setGyroscope(0.1f * t, 0.2f * t, 0.3f * t);
         imu.setAccelerometer(0.f, 0.f, 9.81f);
 
-        task.handleTaskImpl();
+        task.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         auto transfer = loopard.buffer.pop();
@@ -275,7 +275,7 @@ TEST_CASE("TaskOrientationService Test with AccGyrMagOrientation")
         imu.setAccelerometer(0.f, 0.f, 9.81f);
         imu.setMagnetometer(0.4f * t, 0.5f * t, 0.6f * t);
 
-        task.handleTaskImpl();
+        task.handleTask();
         REQUIRE(loopard.buffer.size() == 1);
 
         auto transfer = loopard.buffer.pop();

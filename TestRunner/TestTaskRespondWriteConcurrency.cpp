@@ -84,7 +84,7 @@ public:
         : TaskRespondWrite<Heap, Stream, Adapters...>(stream, interval, tick, adapters)
     {}
 
-    using TaskRespondWrite<Heap, Stream, Adapters...>::handleTaskImpl;
+    using TaskRespondWrite<Heap, Stream, Adapters...>::handleTask;
     using TaskRespondWrite<Heap, Stream, Adapters...>::buffer_;
 };
 
@@ -111,7 +111,7 @@ TEST_CASE("TaskRespondWrite: Rejects second writer during active session")
     uint8_t dataA[4] = {1,2,3,4};
     auto reqA0 = makeWriteRequest(10, 1, "config", 0, dataA, 4);
     task.buffer_.push(reqA0);
-    task.handleTaskImpl();
+    task.handleTask();
 
     auto respA0 = unpackResponse(std::make_shared<CyphalTransfer>(loopard.buffer.pop()));
     CHECK(respA0._error.value == uavcan_file_Error_1_0_OK);
@@ -121,7 +121,7 @@ TEST_CASE("TaskRespondWrite: Rejects second writer during active session")
     uint8_t dataB[4] = {9,9,9,9};
     auto reqB0 = makeWriteRequest(22, 1, "config", 0, dataB, 4);
     task.buffer_.push(reqB0);
-    task.handleTaskImpl();
+    task.handleTask();
 
     auto respB0 = unpackResponse(std::make_shared<CyphalTransfer>(loopard.buffer.pop()));
     CHECK(respB0._error.value == uavcan_file_Error_1_0_IO_ERROR);
@@ -130,7 +130,7 @@ TEST_CASE("TaskRespondWrite: Rejects second writer during active session")
     // Writer A sends EOF
     auto reqAEOF = makeWriteRequest(10, 2, "config", 4, nullptr, 0);
     task.buffer_.push(reqAEOF);
-    task.handleTaskImpl();
+    task.handleTask();
 
     auto respAEOF = unpackResponse(std::make_shared<CyphalTransfer>(loopard.buffer.pop()));
     CHECK(respAEOF._error.value == uavcan_file_Error_1_0_OK);
@@ -139,7 +139,7 @@ TEST_CASE("TaskRespondWrite: Rejects second writer during active session")
     // Now writer B may start a new session
     auto reqB1 = makeWriteRequest(22, 3, "config", 0, dataB, 4);
     task.buffer_.push(reqB1);
-    task.handleTaskImpl();
+    task.handleTask();
 
     auto respB1 = unpackResponse(std::make_shared<CyphalTransfer>(loopard.buffer.pop()));
     CHECK(respB1._error.value == uavcan_file_Error_1_0_OK);
@@ -165,13 +165,13 @@ TEST_CASE("TaskRespondWrite: Rejects continuation with wrong path")
     // Start session on "config"
     auto req0 = makeWriteRequest(10, 1, "config", 0, data, 4);
     task.buffer_.push(req0);
-    task.handleTaskImpl();
+    task.handleTask();
     loopard.buffer.clear();
 
     // Wrong path continuation
     auto reqWrong = makeWriteRequest(10, 2, "state", 4, data, 4);
     task.buffer_.push(reqWrong);
-    task.handleTaskImpl();
+    task.handleTask();
 
     auto respWrong = unpackResponse(std::make_shared<CyphalTransfer>(loopard.buffer.pop()));
     CHECK(respWrong._error.value == uavcan_file_Error_1_0_IO_ERROR);
@@ -197,13 +197,13 @@ TEST_CASE("TaskRespondWrite: Rejects continuation from wrong writer")
     // Writer A starts session
     auto reqA0 = makeWriteRequest(10, 1, "config", 0, data, 4);
     task.buffer_.push(reqA0);
-    task.handleTaskImpl();
+    task.handleTask();
     loopard.buffer.clear();
 
     // Writer B tries to continue
     auto reqB1 = makeWriteRequest(22, 1, "config", 4, data, 4);
     task.buffer_.push(reqB1);
-    task.handleTaskImpl();
+    task.handleTask();
 
     auto respB1 = unpackResponse(std::make_shared<CyphalTransfer>(loopard.buffer.pop()));
     CHECK(respB1._error.value == uavcan_file_Error_1_0_IO_ERROR);

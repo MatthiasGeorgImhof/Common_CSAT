@@ -132,46 +132,51 @@ public:
 private:
     template <typename TaskT>
     static void dispatchIfMatches(TaskT& task,
-                                  CyphalTransferKind kind,
-                                  CyphalPortID port,
-                                  const std::shared_ptr<CyphalTransfer>& transfer)
+                                CyphalTransferKind kind,
+                                CyphalPortID port,
+                                const std::shared_ptr<CyphalTransfer>& transfer)
     {
         using CleanT = std::remove_cvref_t<TaskT>;
-        bool matched = false;
 
-        if constexpr (HasSubscriptions<CleanT>)
+        if constexpr (HasSubscriptions<CleanT> || HasServers<CleanT> || HasClients<CleanT>)
         {
-            if (kind == CyphalTransferKindMessage &&
-                containsPort(std::span<const CyphalPortID>{CleanT::subscriptions}, port))
-            {
-                matched = true;
-            }
-        }
-        if constexpr (HasServers<CleanT>)
-        {
-            if (!matched &&
-                kind == CyphalTransferKindRequest &&
-                containsPort(std::span<const CyphalPortID>{CleanT::servers}, port))
-            {
-                matched = true;
-            }
-        }
-        if constexpr (HasClients<CleanT>)
-        {
-            if (!matched &&
-                kind == CyphalTransferKindResponse &&
-                containsPort(std::span<const CyphalPortID>{CleanT::clients}, port))
-            {
-                matched = true;
-            }
-        }
+            bool matched = false;
 
-        if (matched)
-        {
-            task.handleMessage(transfer);
+            if constexpr (HasSubscriptions<CleanT>)
+            {
+                if (kind == CyphalTransferKindMessage &&
+                    containsPort(std::span<const CyphalPortID>{CleanT::subscriptions}, port))
+                {
+                    matched = true;
+                }
+            }
+            if constexpr (HasServers<CleanT>)
+            {
+                if (!matched &&
+                    kind == CyphalTransferKindRequest &&
+                    containsPort(std::span<const CyphalPortID>{CleanT::servers}, port))
+                {
+                    matched = true;
+                }
+            }
+            if constexpr (HasClients<CleanT>)
+            {
+                if (!matched &&
+                    kind == CyphalTransferKindResponse &&
+                    containsPort(std::span<const CyphalPortID>{CleanT::clients}, port))
+                {
+                    matched = true;
+                }
+            }
+
+            if (matched)
+            {
+                task.handleMessage(transfer);
+            }
         }
     }
 
+private:
     std::tuple<TaskSlot<Tasks>...> tasks_;
 };
 

@@ -65,7 +65,7 @@ public:
     {
     }
 
-    void handleTaskImpl();
+    void handleTask();
 
     void update(uint32_t now);
 
@@ -134,7 +134,7 @@ void TaskRequestWrite<Heap, InputStream, Adapters...>::reset()
 }
 
 template <typename Heap, InputStreamConcept InputStream, typename... Adapters>
-void TaskRequestWrite<Heap, InputStream, Adapters...>::handleTaskImpl()
+void TaskRequestWrite<Heap, InputStream, Adapters...>::handleTask()
 {
     if (values_ == nullptr)
     {

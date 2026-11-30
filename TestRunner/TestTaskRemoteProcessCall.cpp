@@ -134,7 +134,7 @@ TEST_CASE("TaskRemoteProcessCall: dispatches matching ExecuteCommand and returns
         auto req = createExecuteCommandRequest(cmd, tid);
         task.handleMessage(req);
         REQUIRE(task.getBufferSize() == 1);
-        task.handleTaskImpl();
+        task.handleTask();
         loopardMemoryFree(req->payload);
 
         REQUIRE(loopard1.buffer.size() == 1);

@@ -17,14 +17,14 @@ public:
 	TaskCheckMemory() = delete;
 	TaskCheckMemory(O1HeapInstance *o1heap, uint32_t interval, uint32_t tick) : Task(interval, tick), o1heap(o1heap) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 protected:
     O1HeapInstance *o1heap;
 };
 
 
-void TaskCheckMemory::handleTaskImpl()
+void TaskCheckMemory::handleTask()
 {
 	bool heap_health = o1heapDoInvariantsHold(o1heap);
 	O1HeapDiagnostics diagnostic = o1heapGetDiagnostics(o1heap);

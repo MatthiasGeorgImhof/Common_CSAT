@@ -59,7 +59,7 @@ TEST_CASE("TaskSendNodePortList: handleTask publishes NodePortList")
         emplace_task<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(1000u, 0u, static_cast<CyphalTransferID>(0), adapters)
     };
     
-    sm.getTask<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>().handleTaskImpl();
+    sm.getTask<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>().handleTask();
 
     // Check that a NodePortList message was published on both adapters
     REQUIRE(loopard1.buffer.size() == 1);
@@ -160,7 +160,7 @@ TEST_CASE("TaskSendNodePortList: serialize deserialize Loopard")
 
     NodePortView ports{subs, pubs, clis, srvs};
     TaskSendNodePortList<Cyphal<LoopardAdapter>> task(ports, 10000u, 100u, 0, adapters);
-    task.handleTaskImpl();
+    task.handleTask();
 
     CyphalTransfer transfer = {};
     size_t payload_size = 0;
@@ -289,7 +289,7 @@ public:
 
     int run_count = 0;
 
-    void handleTaskImpl() { ++run_count; }
+    void handleTask() { ++run_count; }
 };
 
 // Message subscriber task
@@ -306,7 +306,7 @@ public:
     int rx_count = 0;
     CyphalPortID last_rx_port = 0;
 
-    void handleTaskImpl()
+    void handleTask()
     {
         ++run_count;
         while (!buffer_.is_empty())
@@ -331,7 +331,7 @@ public:
 
     int run_count = 0;
 
-    void handleTaskImpl() { ++run_count; }
+    void handleTask() { ++run_count; }
 
 private:
     inline static std::tuple<> empty_adapters{};
@@ -350,7 +350,7 @@ public:
 
     int rx_count = 0;
 
-    void handleTaskImpl()
+    void handleTask()
     {
         while (!buffer_.is_empty())
         {
@@ -379,7 +379,7 @@ public:
 
     int rx_count = 0;
 
-    void handleTaskImpl()
+    void handleTask()
     {
         while (!buffer_.is_empty())
         {

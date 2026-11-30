@@ -65,7 +65,7 @@ public:
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters),
           entries_(entries) {}
 
-    void handleTaskImpl() 
+    void handleTask() 
     {
         if (TaskForServer<CyphalBuffer8, Adapters...>::buffer_.is_empty())
         {
@@ -115,7 +115,7 @@ public:
                 transfer->metadata.remote_node_id,
                 transfer->metadata.transfer_id);
 
-            log(LOG_LEVEL_DEBUG, "TaskRemoteProcessCall::handleTaskImpl: shared counter %4d\r\n", transfer.use_count());
+            log(LOG_LEVEL_DEBUG, "TaskRemoteProcessCall::handleTask: shared counter %4d\r\n", transfer.use_count());
         }
     }
 

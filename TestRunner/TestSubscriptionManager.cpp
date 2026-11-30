@@ -524,7 +524,6 @@ namespace
 struct CompileTimePureTask
 {
     void initialize(uint32_t) {}
-    void handleTask() {}
 };
 
 struct CompileTimeSubPubTask
@@ -537,7 +536,6 @@ struct CompileTimeSubPubTask
     };
 
     void initialize(uint32_t) {}
-    void handleTask() {}
     void handleMessage(const std::shared_ptr<CyphalTransfer>&) {}
 };
 
@@ -555,7 +553,6 @@ struct CompileTimeServiceTask
     };
 
     void initialize(uint32_t) {}
-    void handleTask() {}
     void handleMessage(const std::shared_ptr<CyphalTransfer>&) {}
 };
 } // namespace

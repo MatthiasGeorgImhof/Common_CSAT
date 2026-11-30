@@ -19,7 +19,7 @@ public:
     TaskRespondRead(Accessor& accessor, uint32_t interval, uint32_t tick, std::tuple<Adapters...> &adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), accessor_(accessor) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 protected:
     bool respond();
@@ -34,7 +34,7 @@ protected:
 };
 
 template <typename Heap, FileAccessConcept Accessor, typename... Adapters>
-void TaskRespondRead<Heap, Accessor, Adapters...>::handleTaskImpl()
+void TaskRespondRead<Heap, Accessor, Adapters...>::handleTask()
 {
     (void)respond();
 }

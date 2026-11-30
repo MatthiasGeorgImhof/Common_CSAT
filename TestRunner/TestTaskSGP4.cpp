@@ -333,7 +333,7 @@ TEST_CASE("send position 2025 6 25 18 0 0")
     CHECK(tle.revolutionNumberAtEpoch == data.revolutionNumberAtEpoch);
 
     CHECK(loopard.buffer.is_empty());
-    task.handleTaskImpl();
+    task.handleTask();
     REQUIRE(loopard.buffer.size() == 1);
 
     auto transfer = loopard.buffer.pop();
@@ -422,7 +422,7 @@ TEST_CASE("send position 2025 7 6 20 43 13")
     CHECK(tle.revolutionNumberAtEpoch == data.revolutionNumberAtEpoch);
 
     CHECK(loopard.buffer.is_empty());
-    task.handleTaskImpl();
+    task.handleTask();
     REQUIRE(loopard.buffer.size() == 1);
 
     auto transfer = loopard.buffer.pop();

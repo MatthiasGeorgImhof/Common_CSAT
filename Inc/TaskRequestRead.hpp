@@ -47,7 +47,7 @@ public:
     {
     }
 
-    void handleTaskImpl();
+    void handleTask();
 
     void update(uint32_t now);
 
@@ -175,7 +175,7 @@ bool TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::reset_and_fai
 }
 
 template <typename Heap, FileSourceConcept FileSource, OutputStreamConcept OutputStream, typename... Adapters>
-void TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::handleTaskImpl()
+void TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::handleTask()
 {
     if (values_ == nullptr)
     {

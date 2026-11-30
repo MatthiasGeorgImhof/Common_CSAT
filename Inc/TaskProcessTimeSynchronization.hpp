@@ -23,7 +23,7 @@ public:
     TaskProcessTimeSynchronization(RTC_HandleTypeDef *hrtc, uint32_t interval, uint32_t tick) : Task(interval, tick), hrtc_(hrtc), previous_millisecond_(0) {}
 
     void handleMessage(std::shared_ptr<CyphalTransfer> transfer);
-    void handleTaskImpl();
+    void handleTask();
 
 public:
     static constexpr auto subscriptions = std::to_array<CyphalPortID>({
@@ -54,7 +54,7 @@ void TaskProcessTimeSynchronization::handleMessage(std::shared_ptr<CyphalTransfe
     HAL_RTCEx_SetSynchroShift(hrtc_,RTC_SHIFTADD1S_RESET, rtc.time.SubSeconds);
 }
 
-void TaskProcessTimeSynchronization::handleTaskImpl() {}
+void TaskProcessTimeSynchronization::handleTask() {}
 
 static_assert(containsMessageByPortIdCompileTime<uavcan_time_Synchronization_1_0_FIXED_PORT_ID_>(),
               "uavcan_time_Synchronization_1_0_FIXED_PORT_ID_ must be in CYPHAL_MESSAGES");

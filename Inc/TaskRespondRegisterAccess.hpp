@@ -26,7 +26,7 @@ public:
     TaskRespondRegisterAccess(Registry& registry, Store& store, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), registry_(registry), store_(store) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 private:
     static constexpr std::size_t max_payload_size()
@@ -50,7 +50,7 @@ protected:
 };
 
 template <typename Registry, typename Store, typename... Adapters>
-void TaskRespondRegisterAccess<Registry, Store, Adapters...>::handleTaskImpl()
+void TaskRespondRegisterAccess<Registry, Store, Adapters...>::handleTask()
 {
     if (TaskForServer<CyphalBuffer8, Adapters...>::buffer_.is_empty())
     {
@@ -147,7 +147,7 @@ void TaskRespondRegisterAccess<Registry, Store, Adapters...>::handleTaskImpl()
             transfer->metadata.remote_node_id,
             transfer->metadata.transfer_id);
 
-        log(LOG_LEVEL_DEBUG, "TaskRespondRegisterAccess::handleTaskImpl: shared counter %4d\r\n",
+        log(LOG_LEVEL_DEBUG, "TaskRespondRegisterAccess::handleTask: shared counter %4d\r\n",
             transfer.use_count());
     }
 }

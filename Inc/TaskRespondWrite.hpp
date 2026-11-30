@@ -29,7 +29,7 @@ public:
         active_path_.fill('\0');
     }
 
-    void handleTaskImpl() 
+    void handleTask() 
     {
         if (this->buffer_.is_empty())
             return;

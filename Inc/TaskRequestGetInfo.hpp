@@ -16,7 +16,7 @@ public:
     TaskRequestGetInfo() = delete;
     TaskRequestGetInfo(uint32_t interval, uint32_t tick, CyphalNodeID node_id, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskForClient<CyphalBuffer8, Adapters...>(interval, tick, node_id, transfer_id, adapters) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 public:
     static constexpr auto clients = std::to_array<CyphalPortID>({
@@ -30,7 +30,7 @@ consteval T consteval_max(const T& a, const T& b) {
 }
 
 template <typename... Adapters>
-void TaskRequestGetInfo<Adapters...>::handleTaskImpl()
+void TaskRequestGetInfo<Adapters...>::handleTask()
 {
     if (TaskForClient<CyphalBuffer8, Adapters...>::buffer_.is_empty())
     {

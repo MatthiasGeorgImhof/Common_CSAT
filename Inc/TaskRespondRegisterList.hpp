@@ -20,7 +20,7 @@ public:
     TaskRespondRegisterList(Registry& registry, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), registry_(registry) {}
 
-    void handleTaskImpl();
+    void handleTask();
 
 private:
     constexpr std::string_view name_at(std::size_t index) const
@@ -45,7 +45,7 @@ protected:
 };
 
 template <typename Registry, typename... Adapters>
-void TaskRespondRegisterList<Registry, Adapters...>::handleTaskImpl()
+void TaskRespondRegisterList<Registry, Adapters...>::handleTask()
 {
     if (TaskForServer<CyphalBuffer8, Adapters...>::buffer_.is_empty())
     {
@@ -104,7 +104,7 @@ void TaskRespondRegisterList<Registry, Adapters...>::handleTaskImpl()
             transfer->metadata.remote_node_id,
             transfer->metadata.transfer_id);
 
-        log(LOG_LEVEL_DEBUG, "TaskRespondRegisterList::handleTaskImpl: shared counter %4d\r\n", transfer.use_count());
+        log(LOG_LEVEL_DEBUG, "TaskRespondRegisterList::handleTask: shared counter %4d\r\n", transfer.use_count());
     }
 }
 

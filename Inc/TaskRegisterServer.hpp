@@ -29,7 +29,7 @@ public:
           accessor_(accessor),
           named_store_(store) {}
 
-    void handleTaskImpl() ;
+    void handleTask() ;
 
 private:
     std::shared_ptr<CyphalTransfer> receiveRequest(uavcan_register_Access_Request_1_0& request_data);
@@ -114,7 +114,7 @@ void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::answerReque
 
 // Dispatcher: Ties the steps together
 template <typename Accessor, typename Dictionary, size_t MapSize, typename... Adapters>
-void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::handleTaskImpl() {
+void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::handleTask() {
     uavcan_register_Access_Request_1_0 request_data{};
     auto transfer = receiveRequest(request_data);
     if (!transfer) return;

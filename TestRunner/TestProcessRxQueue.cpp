@@ -63,7 +63,7 @@ public:
         checkTransfers(transfer_, *transfer);
     }
 
-    void handleTaskImpl() {}
+    void handleTask() {}
 
     CyphalTransfer transfer_;
     int rx_count = 0;
@@ -76,7 +76,7 @@ public:
     MockTaskFromBuffer(uint32_t interval, uint32_t tick, const CyphalTransfer& transfer)
         : TaskFromBuffer(interval, tick), transfer_(transfer) {}
 
-    void handleTaskImpl() {
+    void handleTask() {
         auto t = buffer_.pop();
         CHECK(t.use_count() == 1);
         checkTransfers(transfer_, *t);
@@ -792,7 +792,7 @@ TEST_CASE("Full Loop Test with LoopardAdapter and MockTaskFromBuffer")
     for (int i = 0; i < NUM_ITERATIONS; ++i)
     {
         // fprintf(stderr, "---- HandleTask iteration %d ----\n", i);
-        task1.handleTaskImpl();
+        task1.handleTask();
         CHECK(task1.getBuffer().size() == NUM_ITERATIONS - i - 1);
 
         diagnostics = Heap::getDiagnostics();
