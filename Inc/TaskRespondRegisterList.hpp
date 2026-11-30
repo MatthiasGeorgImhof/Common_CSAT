@@ -20,7 +20,7 @@ public:
     TaskRespondRegisterList(Registry& registry, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), registry_(registry) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 private:
     constexpr std::string_view name_at(std::size_t index) const

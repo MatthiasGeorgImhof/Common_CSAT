@@ -160,7 +160,7 @@ TEST_CASE("receive one TLE")
     CHECK(tle.satelliteNumber == 0);
 
     task.handleMessage(transfer);
-    task.handleTask();
+    runTask(task);
 
     tle = sgp4.getSGP4TLE();
     CHECK(tle.satelliteNumber == data.satelliteNumber);
@@ -253,7 +253,7 @@ TEST_CASE("receive two TLE")
     transfer->payload_size = payload_size;
 
     task.handleMessage(transfer);
-    task.handleTask();
+    runTask(task);
 
     tle = sgp4.getSGP4TLE();
     CHECK(tle.satelliteNumber == 99999);

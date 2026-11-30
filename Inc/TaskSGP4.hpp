@@ -145,7 +145,7 @@ public:
     TaskSGP4() = delete;
     TaskSGP4(SGP4 &sgp4, uint32_t interval, uint32_t tick) : TaskFromBuffer(interval, tick), sgp4_(sgp4) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 private:
     void processTLEMessages();

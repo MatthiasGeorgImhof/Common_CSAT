@@ -72,7 +72,7 @@ public:
     size_t getBufferSize() const { return TaskRequestGetInfo<Adapters...>::buffer_.size(); }
     using TaskRequestGetInfo<Adapters...>::buffer_;
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override {
+    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) {
         TaskRequestGetInfo<Adapters...>::buffer_.push(transfer);
     }
 };

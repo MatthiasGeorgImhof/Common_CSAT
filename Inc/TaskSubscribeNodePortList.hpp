@@ -16,7 +16,7 @@ public:
     TaskSubscribeNodePortList() = delete;
     TaskSubscribeNodePortList(SubscriptionManager *subscription_manager, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskFromBuffer<CyphalBuffer8>(interval, tick), adapters_(adapters), subscription_manager_(subscription_manager) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 public:
     static constexpr auto subscriptions = std::to_array<CyphalPortID>({        

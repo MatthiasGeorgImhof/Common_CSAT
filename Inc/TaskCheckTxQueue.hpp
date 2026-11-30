@@ -13,7 +13,7 @@ public:
         , canard_adapter(adapter)
     {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 protected:
     CanardAdapter& canard_adapter;

@@ -10,8 +10,8 @@ public:
 TaskBlinkLED() = delete;
 TaskBlinkLED(uint32_t interval, uint32_t tick) : Task(interval, tick) {}
 
-	virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {};
-    virtual void handleTaskImpl() override;
+	void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {};
+    void handleTaskImpl();
 
 protected:
 	LEDPin led_pin_;

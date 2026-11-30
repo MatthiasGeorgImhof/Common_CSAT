@@ -16,9 +16,9 @@ public:
     TaskPeriodic(Callback cb, void* ctx, uint32_t interval, uint32_t tick)
         : Task(interval, tick), cb_(cb), ctx_(ctx) {}
 
-    void handleMessage(std::shared_ptr<CyphalTransfer>) override {}
+    void handleMessage(std::shared_ptr<CyphalTransfer>) {}
 
-    void handleTaskImpl() override
+    void handleTaskImpl() 
     {
         bool ok{false};
         if (cb_)

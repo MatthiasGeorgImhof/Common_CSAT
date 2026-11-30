@@ -21,8 +21,8 @@ public:
     TaskSendTimeSynchronization() = delete;
     TaskSendTimeSynchronization(RTC_HandleTypeDef *hrtc, uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskWithPublication<Adapters...>(interval, tick, transfer_id, adapters), hrtc_(hrtc), previous_microseconds_(0) {}
 
-    virtual void handleTaskImpl() override;
-    virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {}
+    void handleTaskImpl();
+    void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {}
 
 public:
     static constexpr auto publishers = std::to_array<CyphalPortID>({

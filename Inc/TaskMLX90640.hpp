@@ -72,14 +72,14 @@ public:
     {
     }
 
-    virtual ~TaskMLX90640() = default;
+    ~TaskMLX90640() = default;
 
     MLXState getState() const { return state_; }
     MLXMode getMode() const { return mode_; }
     uint32_t getBurstRemaining() const { return burstRemaining_; }
 
 public:
-    void handleTaskImpl() override
+    void handleTaskImpl() 
     {
         log(LOG_LEVEL_DEBUG, "TaskMLX90640 handled in state %d\r\n", static_cast<uint8_t>(state_));
 

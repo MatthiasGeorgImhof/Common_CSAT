@@ -19,7 +19,7 @@ public:
     TaskRespondRead(Accessor& accessor, uint32_t interval, uint32_t tick, std::tuple<Adapters...> &adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), accessor_(accessor) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 protected:
     bool respond();

@@ -53,10 +53,10 @@ public:
 
     MockTaskFromBuffer(uint32_t interval, uint32_t tick) : TaskFromBuffer(interval, tick) {}
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {}
+    void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {}
 
 protected:
-    void handleTaskImpl() override {}
+    void handleTaskImpl() {}
 };
 
 // Mock TaskForServer implementation
@@ -69,7 +69,7 @@ public:
         : TaskForServer(interval, tick, adapters) {}
 
 protected:
-    void handleTaskImpl() override {}
+    void handleTaskImpl() {}
 };
 
 // Mock TaskForClient implementation
@@ -81,10 +81,10 @@ public:
     MockTaskForClient(uint32_t interval, uint32_t tick, CyphalNodeID server_node_id, CyphalTransferID transfer_id, std::tuple<MockCyphalAdapter>& adapters)
         : TaskForClient(interval, tick, server_node_id, transfer_id, adapters) {}
 
-    void handleTaskImpl() override {}
+    void handleTaskImpl() {}
 
 protected:
-    void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {}
+    void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {}
 };
 
 TEST_CASE("TaskFromBuffer Registration and Subscription") {

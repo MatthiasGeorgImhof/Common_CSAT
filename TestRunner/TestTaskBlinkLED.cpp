@@ -33,18 +33,18 @@ TEST_CASE("TaskBlinkLED::handleTaskImpl toggles GPIO Pin") {
     // Create an instance of TaskBlinkLED
     uint32_t interval = 100;
     uint32_t tick = 0;
-    auto task = std::make_shared<TBlink>(interval, tick);
+    auto task = TBlink(interval, tick);
 
     // Ensure the pin is initially reset
     HAL_GPIO_WritePin(&GPIOx, GPIO_PIN_5, GPIO_PIN_RESET);
     CHECK(HAL_GPIO_ReadPin(&GPIOx, GPIO_PIN_5) == GPIO_PIN_RESET);
 
     // Execute the task, which should toggle the pin
-    task->handleTaskImpl();
+    task.handleTaskImpl();
     CHECK(HAL_GPIO_ReadPin(&GPIOx, GPIO_PIN_5) == GPIO_PIN_SET);
 
     // Execute the task again, which should toggle the pin back
-    task->handleTaskImpl();
+    task.handleTaskImpl();
     CHECK(HAL_GPIO_ReadPin(&GPIOx, GPIO_PIN_5) == GPIO_PIN_RESET);
 }
 
@@ -52,20 +52,20 @@ TEST_CASE("Task::handleTask execution test") {
     // Create instances of TaskBlinkLED
     uint32_t interval = 100;
     uint32_t tick = 0;
-    auto task = std::make_shared<TBlink>(interval, tick);
+    auto task = TBlink(interval, tick);
 
     //Initialize the task
-    task->initialize(0);
-    CHECK(task->getLastTick() == tick + task->getShift());
+    task.initialize(0);
+    CHECK(task.getLastTick() == tick + task.getShift());
 
     //Set tick such that we pass the check
-    HAL_SetTick(interval + task->getLastTick() + 1);
-    task->handleTask();
+    HAL_SetTick(interval + task.getLastTick() + 1);
+    runTask(task);
     CHECK(HAL_GPIO_ReadPin(&GPIOx, GPIO_PIN_5) == GPIO_PIN_SET);
 
      //Set tick such that we don't pass the check
-    HAL_SetTick(interval + task->getLastTick() - 1);
-    task->handleTask();
+    HAL_SetTick(interval + task.getLastTick() - 1);
+    runTask(task);
     CHECK(HAL_GPIO_ReadPin(&GPIOx, GPIO_PIN_5) == GPIO_PIN_SET);
 
 }

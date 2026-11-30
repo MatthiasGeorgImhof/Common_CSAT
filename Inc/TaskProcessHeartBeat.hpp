@@ -25,7 +25,7 @@ public:
     TaskProcessHeartBeat() = delete;
     TaskProcessHeartBeat(uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskProcessHeartBeatBase(interval, tick), adapters_(adapters) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 public:
     static constexpr auto subscriptions = std::to_array<CyphalPortID>({

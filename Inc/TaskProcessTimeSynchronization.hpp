@@ -22,8 +22,8 @@ public:
     TaskProcessTimeSynchronization() = delete;
     TaskProcessTimeSynchronization(RTC_HandleTypeDef *hrtc, uint32_t interval, uint32_t tick) : Task(interval, tick), hrtc_(hrtc), previous_millisecond_(0) {}
 
-    virtual void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override;
-    virtual void handleTaskImpl() override;
+    void handleMessage(std::shared_ptr<CyphalTransfer> transfer);
+    void handleTaskImpl();
 
 public:
     static constexpr auto subscriptions = std::to_array<CyphalPortID>({

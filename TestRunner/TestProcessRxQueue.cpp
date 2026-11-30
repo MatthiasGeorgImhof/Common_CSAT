@@ -58,12 +58,12 @@ public:
     MockTask(uint32_t interval, uint32_t tick, const CyphalTransfer& transfer)
         : Task(interval, tick), transfer_(transfer) {}
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override {
+    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) {
         ++rx_count;
         checkTransfers(transfer_, *transfer);
     }
 
-    void handleTaskImpl() override {}
+    void handleTaskImpl() {}
 
     CyphalTransfer transfer_;
     int rx_count = 0;
@@ -76,7 +76,7 @@ public:
     MockTaskFromBuffer(uint32_t interval, uint32_t tick, const CyphalTransfer& transfer)
         : TaskFromBuffer(interval, tick), transfer_(transfer) {}
 
-    void handleTaskImpl() override {
+    void handleTaskImpl() {
         auto t = buffer_.pop();
         CHECK(t.use_count() == 1);
         checkTransfers(transfer_, *t);

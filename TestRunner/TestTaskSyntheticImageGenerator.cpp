@@ -36,7 +36,7 @@ TEST_CASE("SyntheticImageGenerator basic pipeline")
     CHECK(buf.is_empty());
 
     // 4. Run the synthetic task once → produces exactly one image
-    gen.handleTask();
+    runTask(gen);
     CHECK(!buf.is_empty());
 
     // 5. Stream adapter

@@ -27,7 +27,7 @@ class Task
 public:
     Task() = delete;
     Task(uint32_t interval, uint32_t tick) : interval_(interval), last_tick_(0), shift_(tick) {}
-    virtual ~Task() = default;
+    ~Task() = default;
 
     uint32_t getInterval() const { return interval_; }
     uint32_t getShift() const { return shift_; }
@@ -38,25 +38,21 @@ public:
     void setLastTick(uint32_t last) { last_tick_ = last; }
     void initialize(uint32_t now) { last_tick_ = now + shift_; }
 
-protected:
     bool check() { return HAL_GetTick() >= interval_ + last_tick_; }
-    virtual void update(uint32_t now) { last_tick_ = now; }
+    void update(uint32_t now) { last_tick_ = now; }
 
-public:
-    void handleTask()
-    {
-        if (check())
-        {
-            handleTaskImpl();
-            update(HAL_GetTick());
-        }
-    }
+    // void handleTask()
+    // {
+    //     if (check())
+    //     {
+    //         handleTaskImpl();
+    //         update(HAL_GetTick());
+    //     }
+    // }
 
-    // Virtual function with a default implementation that does nothing
-    virtual void handleMessage(std::shared_ptr<CyphalTransfer> /* transfer */) {}
-
-protected:
-    virtual void handleTaskImpl() = 0;
+    // default implementation that does nothing
+    void handleMessage(std::shared_ptr<CyphalTransfer> /* transfer */) {}
+    void handleTaskImpl() {}
 
 protected:
     uint32_t interval_;
@@ -98,7 +94,7 @@ class Publisher
 {
 public:
     Publisher(std::tuple<Adapters...> &adapters) : adapters_(adapters) {}
-    virtual ~Publisher() {}
+    ~Publisher() {}
 
 protected:
     void publishImpl(size_t payload_size, uint8_t *payload, const void *data,
@@ -164,9 +160,9 @@ class Receiver
 
 public:
     Receiver() {}
-    virtual ~Receiver() {}
+    ~Receiver() {}
 
-    virtual void handleMessageImpl(std::shared_ptr<CyphalTransfer> transfer)
+    void handleMessageImpl(std::shared_ptr<CyphalTransfer> transfer)
     {
         buffer_.push(transfer);
     }
@@ -186,18 +182,18 @@ public:
     TaskWithPublication() = delete;
     TaskWithPublication(uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters)
         : Task(interval, tick), Publisher<Adapters...>(adapters), transfer_id_(transfer_id) {}
-    virtual ~TaskWithPublication() {};
+    ~TaskWithPublication() {};
 
     uint8_t getTransferId() const { return transfer_id_; }
     void setTransferId(uint8_t transfer_id) { transfer_id_ = transfer_id; }
 
-protected:
-    virtual void update(uint32_t now) override
+    void update(uint32_t now)
     {
         Task::update(now);
         ++transfer_id_;
     }
 
+protected:
     void publish(size_t payload_size, uint8_t *payload, const void *data,
                  int8_t (*serialize)(const void *const, uint8_t *const, size_t *const), CyphalPortID port_id) const
     {
@@ -221,9 +217,9 @@ class TaskFromBuffer : public Task, public Receiver<Buffer>
 public:
     TaskFromBuffer() = delete;
     TaskFromBuffer(uint32_t interval, uint32_t tick) : Task(interval, tick) {}
-    virtual ~TaskFromBuffer() {};
+    ~TaskFromBuffer() {};
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override
+    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
     {
         this->handleMessageImpl(transfer);
     }
@@ -243,20 +239,20 @@ public:
     TaskPublishReceive() = delete;
     TaskPublishReceive(uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters)
         : Task(interval, tick), Publisher<Adapters...>(adapters), transfer_id_(transfer_id) {}
-    virtual ~TaskPublishReceive() {};
+    ~TaskPublishReceive() {};
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override
+    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
     {
         this->handleMessageImpl(transfer);
     }
 
-protected:
-    virtual void update(uint32_t now) override
+    void update(uint32_t now)
     {
         Task::update(now);
         ++transfer_id_;
     }
 
+protected:
     void publish(size_t payload_size, uint8_t *payload, const void *data,
                  int8_t (*serialize)(const void *const, uint8_t *const, size_t *const), CyphalPortID port_id) const
     {
@@ -282,9 +278,9 @@ public:
     TaskForServer() = delete;
     TaskForServer(uint32_t interval, uint32_t tick, std::tuple<Adapters...> &adapters)
         : Task(interval, tick), Publisher<Adapters...>(adapters) {}
-    virtual ~TaskForServer() {};
+    ~TaskForServer() {};
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override
+    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
     {
         this->handleMessageImpl(transfer);
     }
@@ -312,20 +308,20 @@ public:
     TaskForClient() = delete;
     TaskForClient(uint32_t interval, uint32_t tick, CyphalNodeID node_id, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters)
         : Task(interval, tick), Publisher<Adapters...>(adapters), node_id_(node_id), transfer_id_(transfer_id) {}
-    virtual ~TaskForClient() {};
+    ~TaskForClient() {};
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override
+    void handleMessage(std::shared_ptr<CyphalTransfer> transfer)
     {
         this->handleMessageImpl(transfer);
     }
 
-protected:
-    virtual void update(uint32_t now) override
+    void update(uint32_t now)
     {
         Task::update(now);
         ++transfer_id_;
     }
 
+protected:
     void publish(size_t payload_size, uint8_t *payload, const void *data,
                  int8_t (*serialize)(const void *const, uint8_t *const, size_t *const),
                  CyphalPortID port_id, CyphalNodeID node_id) const
@@ -346,5 +342,15 @@ protected:
 //  
 
 inline bool is_valid(CyphalPortID port_id) { return port_id > 0 && port_id < 8192; }
+
+template <typename TaskT>
+inline void runTask(TaskT& task)
+{
+    if (task.check())
+    {
+        task.handleTaskImpl();
+        task.update(HAL_GetTick());
+    }
+}
 
 #endif /* INC_TASK_HPP_ */

@@ -98,7 +98,7 @@ public:
     void handleServices()
     {
         std::apply([](auto&... slot) {
-            (slot.value.handleTask(), ...);
+            (runTask(slot.value), ...);
         }, tasks_);
     }
 

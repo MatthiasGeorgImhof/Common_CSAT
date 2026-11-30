@@ -19,7 +19,7 @@ public:
         std::memcpy(name_, name, 50);
     }
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 public:
     static constexpr auto servers = std::to_array<CyphalPortID>({

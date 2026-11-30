@@ -26,8 +26,8 @@ public:
         : TaskForClient<CyphalBuffer8, Adapters...>(interval, tick, node_id, transfer_id, adapters)
     {}
 
-    virtual void handleTaskImpl() override;
-    virtual void update(uint32_t now) override;
+    void handleTaskImpl();
+    void update(uint32_t now);
 
 protected:
     bool request();

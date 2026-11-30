@@ -65,9 +65,9 @@ public:
     {
     }
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
-    virtual void update(uint32_t now) override;
+    void update(uint32_t now);
 
 protected:
     bool request();

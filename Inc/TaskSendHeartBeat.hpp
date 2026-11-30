@@ -13,8 +13,7 @@ public:
     TaskSendHeartBeat() = delete;
     TaskSendHeartBeat(uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskWithPublication<Adapters...>(interval, tick, transfer_id, adapters) {}
 
-    virtual void handleTaskImpl() override;
-    virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {}
+    void handleTaskImpl();
 
 public:
     static constexpr auto publications = std::to_array<CyphalPortID>({

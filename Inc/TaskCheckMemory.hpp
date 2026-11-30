@@ -17,7 +17,7 @@ public:
 	TaskCheckMemory() = delete;
 	TaskCheckMemory(O1HeapInstance *o1heap, uint32_t interval, uint32_t tick) : Task(interval, tick), o1heap(o1heap) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 protected:
     O1HeapInstance *o1heap;

@@ -206,7 +206,7 @@ public:
     {
     }
 
-    void handleTaskImpl() override
+    void handleTaskImpl()
     {
         if (published_)
             return;

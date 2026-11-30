@@ -42,7 +42,7 @@ TEST_CASE("TaskSendHeartBeat: handleTask publishes Heartbeat") {
     TaskSendHeartBeat task(1000, 0, 0, adapters); // Interval: 1 second, shift: 0, transfer ID: 0
 
     // Execute the task
-    task.handleTask();
+    runTask(task);
 
     // Check that a heartbeat message was published on both adapters
     REQUIRE(loopard1.buffer.size() == 1);

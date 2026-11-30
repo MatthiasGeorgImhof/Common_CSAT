@@ -26,7 +26,7 @@ public:
     TaskRespondRegisterAccess(Registry& registry, Store& store, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), registry_(registry), store_(store) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 private:
     static constexpr std::size_t max_payload_size()

@@ -65,7 +65,7 @@ public:
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters),
           entries_(entries) {}
 
-    void handleTaskImpl() override
+    void handleTaskImpl() 
     {
         if (TaskForServer<CyphalBuffer8, Adapters...>::buffer_.is_empty())
         {

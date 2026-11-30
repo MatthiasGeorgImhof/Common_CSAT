@@ -201,7 +201,7 @@ TEST_CASE("TaskMLX90640 basic state progression")
 
     for (int i = 0; i < 5000; i++) {
         advance_time_ms(1);
-        task.handleTask();
+        runTask(task);
     }
 
     CHECK(pwr->on_called == true);
@@ -234,7 +234,7 @@ TEST_CASE("TaskMLX90640 OneShot mode produces exactly one frame")
 
     for (int i = 0; i < 5000; i++) {
         advance_time_ms(1);
-        task.handleTask();
+        runTask(task);
     }
 
     CHECK(mlx->readSubpage_calls >= 2);   // exactly one frame
@@ -265,7 +265,7 @@ TEST_CASE("TaskMLX90640 Burst mode produces N frames")
 
     for (int i = 0; i < 5000; i++) {
         advance_time_ms(1);
-        task.handleTask();
+        runTask(task);
     }
 
     CHECK(mlx->readSubpage_calls == 2 * N);
@@ -297,7 +297,7 @@ TEST_CASE("TaskMLX90640 with MockTriggerAlways produces multiple cycles")
     // Run long enough for multiple cycles
     for (int i = 0; i < 5000; i++) {
         advance_time_ms(1);
-        task.handleTask();
+        runTask(task);
     }
 
 CHECK(imgBuf->add_image_calls > 1);   // multiple acquisition events happened

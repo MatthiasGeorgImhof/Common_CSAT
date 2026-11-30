@@ -22,7 +22,7 @@ public:
     TaskMagnetorquer() = delete;
     TaskMagnetorquer(const MagnetorquerSystem::Config &torquer_config, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskMagnetorquerBase(interval, tick), adapters_(adapters), torquer_(torquer_config) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
     void applyMagneTorquer(std::shared_ptr<CyphalTransfer> &transfer, size_t &payload_size);
     void getQDesired(std::shared_ptr<CyphalTransfer> &transfer, size_t &payload_size);

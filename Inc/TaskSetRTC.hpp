@@ -23,8 +23,8 @@ public:
 	TaskSetRTC(GNSS &gnss, RTC_HandleTypeDef *hrtc, uint32_t interval, uint32_t tick) :
 		Task(interval, tick), hrtc_(hrtc), gnss_(gnss) {}
 
-	virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {};
-    virtual void handleTaskImpl() override;
+	void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) {};
+    void handleTaskImpl();
 
 private:
     RTC_HandleTypeDef *hrtc_;

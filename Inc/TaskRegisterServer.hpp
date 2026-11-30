@@ -29,7 +29,7 @@ public:
           accessor_(accessor),
           named_store_(store) {}
 
-    void handleTaskImpl() override;
+    void handleTaskImpl() ;
 
 private:
     std::shared_ptr<CyphalTransfer> receiveRequest(uavcan_register_Access_Request_1_0& request_data);

@@ -16,7 +16,7 @@ public:
     TaskRequestGetInfo() = delete;
     TaskRequestGetInfo(uint32_t interval, uint32_t tick, CyphalNodeID node_id, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskForClient<CyphalBuffer8, Adapters...>(interval, tick, node_id, transfer_id, adapters) {}
 
-    virtual void handleTaskImpl() override;
+    void handleTaskImpl();
 
 public:
     static constexpr auto clients = std::to_array<CyphalPortID>({

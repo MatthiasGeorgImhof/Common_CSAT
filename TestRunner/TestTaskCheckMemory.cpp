@@ -25,7 +25,7 @@ TEST_CASE("TaskCheckMemory")
     for (uint32_t i = 0; i < 101; ++i)
     {
         HAL_SetTick(i);
-        task.handleTask();
+        runTask(task);
     }
 
     // Check that handleTaskImpl() was called after interval has passed
