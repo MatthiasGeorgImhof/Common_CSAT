@@ -1,9 +1,15 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
-#include "TimeUtils.hpp"
+
+#include <cstdint>
+#include <optional>
 #include <chrono>
 #include <cstdint>
 #include <iostream> //debugging
+
+#include "ServiceManager.hpp"
+#include "TaskSetRTC.hpp"
+#include "TimeUtils.hpp"
 
 #include "mock_hal.h"
 
@@ -259,4 +265,181 @@ TEST_CASE("Boundary Tests") {
     CHECK(extracted_components_max.minute == 59);
     CHECK(extracted_components_max.second == 59);
     CHECK(extracted_components_max.millisecond == 999);
+}
+
+namespace
+{
+struct MockGNSS
+{
+    std::optional<UTCTime> next_utc = std::nullopt;
+    int call_count = 0;
+
+    std::optional<UTCTime> getNavTimeUTC()
+    {
+        ++call_count;
+        return next_utc;
+    }
+};
+} // namespace
+
+TEST_CASE("TaskSetRTC: nullopt UTC leaves RTC untouched")
+{
+    clear_mocked_rtc();
+
+    RTC_TimeTypeDef sentinel_time{};
+    sentinel_time.Hours = 9;
+    sentinel_time.Minutes = 8;
+    sentinel_time.Seconds = 7;
+    sentinel_time.SubSeconds = 42;
+    set_mocked_rtc_time(sentinel_time);
+
+    RTC_DateTypeDef sentinel_date{};
+    sentinel_date.Year = 24;
+    sentinel_date.Month = 12;
+    sentinel_date.Date = 31;
+    set_mocked_rtc_date(sentinel_date);
+
+    set_mocked_synchro_shift_add1s(RTC_SHIFTADD1S_SET);
+    set_mocked_synchro_shift_subfs(0x1234u);
+
+    RTC_HandleTypeDef hrtc{};
+    hrtc.Init.SynchPrediv = 255u;
+
+    MockGNSS gnss{}; // next_utc == std::nullopt
+    TaskSetRTC<MockGNSS> task(gnss, &hrtc, 1000u, 0u);
+
+    task.handleTask();
+
+    CHECK(gnss.call_count == 1);
+
+    const RTC_TimeTypeDef actual_time = get_mocked_rtc_time();
+    const RTC_DateTypeDef actual_date = get_mocked_rtc_date();
+    CHECK(actual_time.Hours == sentinel_time.Hours);
+    CHECK(actual_time.Minutes == sentinel_time.Minutes);
+    CHECK(actual_time.Seconds == sentinel_time.Seconds);
+    CHECK(actual_time.SubSeconds == sentinel_time.SubSeconds);
+    CHECK(actual_date.Year == sentinel_date.Year);
+    CHECK(actual_date.Month == sentinel_date.Month);
+    CHECK(actual_date.Date == sentinel_date.Date);
+    CHECK(get_mocked_synchro_shift_add1s() == RTC_SHIFTADD1S_SET);
+    CHECK(get_mocked_synchro_shift_subfs() == 0x1234u);
+}
+
+TEST_CASE("TaskSetRTC: valid UTC writes time, date, and synchro shift")
+{
+    clear_mocked_rtc();
+
+    RTC_HandleTypeDef hrtc{};
+    hrtc.Init.SynchPrediv = 255u;
+
+    const UTCTime utc{
+        2025,   // year
+        3,      // month
+        15,     // day
+        14,     // hour
+        30,     // min
+        45,     // sec
+        500000000, // nano (0.5 s)
+        100u,   // tAcc
+        0x07u   // valid
+    };
+
+    const TimeUtils::epoch_duration expected_dur = TimeUtils::to_epoch_duration(
+        utc.year, utc.month, utc.day, utc.hour, utc.min, utc.sec, utc.nano);
+    const TimeUtils::RTCDateTimeSubseconds expected_rtc =
+        TimeUtils::to_rtc(expected_dur, hrtc.Init.SynchPrediv);
+
+    MockGNSS gnss{};
+    gnss.next_utc = utc;
+
+    TaskSetRTC<MockGNSS> task(gnss, &hrtc, 1000u, 0u);
+    task.handleTask();
+
+    CHECK(gnss.call_count == 1);
+
+    const RTC_TimeTypeDef actual_time = get_mocked_rtc_time();
+    const RTC_DateTypeDef actual_date = get_mocked_rtc_date();
+
+    CHECK(actual_time.Hours == expected_rtc.time.Hours);
+    CHECK(actual_time.Minutes == expected_rtc.time.Minutes);
+    CHECK(actual_time.Seconds == expected_rtc.time.Seconds);
+    CHECK(actual_time.SubSeconds == expected_rtc.time.SubSeconds);
+
+    CHECK(actual_date.Year == expected_rtc.date.Year);
+    CHECK(actual_date.Month == expected_rtc.date.Month);
+    CHECK(actual_date.Date == expected_rtc.date.Date);
+    CHECK(actual_date.WeekDay == expected_rtc.date.WeekDay);
+
+    CHECK(get_mocked_synchro_shift_add1s() == RTC_SHIFTADD1S_RESET);
+    CHECK(get_mocked_synchro_shift_subfs() == expected_rtc.time.SubSeconds);
+}
+
+TEST_CASE("TaskSetRTC: zero nanoseconds passes SynchPrediv accurately")
+{
+    clear_mocked_rtc();
+
+    RTC_HandleTypeDef hrtc{};
+    hrtc.Init.SynchPrediv = 1023u;
+
+    const UTCTime utc{2026, 1, 2, 0, 0, 0, 0, 0u, 0x07u};
+    const TimeUtils::epoch_duration expected_dur = TimeUtils::to_epoch_duration(
+        utc.year, utc.month, utc.day, utc.hour, utc.min, utc.sec, utc.nano);
+    const TimeUtils::RTCDateTimeSubseconds expected_rtc =
+        TimeUtils::to_rtc(expected_dur, hrtc.Init.SynchPrediv);
+
+    MockGNSS gnss{};
+    gnss.next_utc = utc;
+
+    TaskSetRTC<MockGNSS> task(gnss, &hrtc, 1000u, 0u);
+    task.handleTask();
+
+    const RTC_TimeTypeDef actual_time = get_mocked_rtc_time();
+    CHECK(actual_time.Hours == expected_rtc.time.Hours);
+    CHECK(actual_time.Minutes == expected_rtc.time.Minutes);
+    CHECK(actual_time.Seconds == expected_rtc.time.Seconds);
+    CHECK(actual_time.SubSeconds == expected_rtc.time.SubSeconds);
+    CHECK(get_mocked_synchro_shift_subfs() == expected_rtc.time.SubSeconds);
+}
+
+TEST_CASE("TaskSetRTC: integrates with ServiceManager and respects interval gating")
+{
+    clear_mocked_rtc();
+    HAL_SetTick(0u);
+
+    RTC_HandleTypeDef hrtc{};
+    hrtc.Init.SynchPrediv = 255u;
+
+    MockGNSS gnss{};
+    gnss.next_utc = UTCTime{2025, 7, 4, 12, 0, 0, 0, 0u, 0x07u};
+
+    ServiceManager sm{
+        emplace_task<TaskSetRTC<MockGNSS>>(gnss, &hrtc, 1000u, 100u)
+    };
+
+    using Mgr = decltype(sm);
+    static_assert(Mgr::kNodePorts.subscriptions.empty());
+    static_assert(Mgr::kNodePorts.publications.empty());
+    static_assert(Mgr::kNodePorts.clients.empty());
+    static_assert(Mgr::kNodePorts.servers.empty());
+
+    sm.initializeServices(0u); // last_tick_ = 100
+
+    // Before interval (100 + 1000 = 1100): must NOT run
+    HAL_SetTick(1099u);
+    sm.handleServices();
+    CHECK(gnss.call_count == 0);
+
+    // At interval: runs and updates RTC + last_tick_
+    HAL_SetTick(1100u);
+    sm.handleServices();
+    CHECK(gnss.call_count == 1);
+    CHECK(sm.getTask<TaskSetRTC<MockGNSS>>().getLastTick() == 1100u);
+    CHECK(get_mocked_rtc_time().Hours == 12);
+    CHECK(get_mocked_rtc_date().Month == 7);
+    CHECK(get_mocked_rtc_date().Date == 4);
+
+    // Before next interval (1100 + 1000 = 2100): must NOT run again
+    HAL_SetTick(2099u);
+    sm.handleServices();
+    CHECK(gnss.call_count == 1);
 }
