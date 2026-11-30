@@ -7,7 +7,6 @@
 #include <memory>
 #include "uavcan/node/Heartbeat_1_0.h" 
 #include "loopard_adapter.hpp"
-#include "RegistrationManager.hpp"
 #include "ServiceManager.hpp"
 #include "HeapAllocation.hpp"
 
@@ -82,74 +81,4 @@ TEST_CASE("TaskSendHeartBeat: handleTask publishes Heartbeat") {
     REQUIRE(received_heartbeat2.health.value == uavcan_node_Health_1_0_NOMINAL);
     REQUIRE(received_heartbeat2.mode.value == uavcan_node_Mode_1_0_OPERATIONAL);
     Heap::loopardMemoryDeallocate(transfer2.payload);
-}
-
-
-TEST_CASE("TaskSendHeartBeat: snippet to registration with std::alloc") {
-    constexpr CyphalNodeID id1 = 11;
-    constexpr CyphalNodeID id2 = 12;
-
-    LoopardAdapter loopard1, loopard2;
-    Cyphal<LoopardAdapter> loopard_cyphal1(&loopard1), loopard_cyphal2(&loopard2);
-    loopard_cyphal1.setNodeID(id1);
-    loopard_cyphal2.setNodeID(id2);
-    
-    std::tuple<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>> adapters(loopard_cyphal1, loopard_cyphal2);
-    auto task_sendheartbeat = std::make_shared<TaskSendHeartBeat<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(1000, 0, 0, adapters);
-    CHECK(task_sendheartbeat.use_count() == 1);
-
-    RegistrationManager registration_manager;
-    registration_manager.add(task_sendheartbeat);
-    CHECK(task_sendheartbeat.use_count() == 2);
-
-    CHECK(registration_manager.containsTask(task_sendheartbeat));
-
-    registration_manager.remove(task_sendheartbeat);
-    CHECK(! registration_manager.containsTask(task_sendheartbeat));
-    CHECK(task_sendheartbeat.use_count() == 1);
-}
-
-
-TEST_CASE("TaskSendHeartBeat: snippet to registration with SafeAllocator") {
-    constexpr CyphalNodeID id1 = 11;
-    constexpr CyphalNodeID id2 = 12;
-
-    Heap::initialize();
-    auto diagnostics = Heap::getDiagnostics();
-    size_t allocated = diagnostics.allocated;
-
-    TaskAlloc taskAllocator;  // no 'heap' variable; allocator uses Heap statically
-
-    LoopardAdapter loopard1, loopard2;
-    loopard1.memory_allocate = Heap::loopardMemoryAllocate;
-    loopard1.memory_free     = Heap::loopardMemoryDeallocate;
-    loopard2.memory_allocate = Heap::loopardMemoryAllocate;
-    loopard2.memory_free     = Heap::loopardMemoryDeallocate;
-
-    Cyphal<LoopardAdapter> loopard_cyphal1(&loopard1), loopard_cyphal2(&loopard2);
-    loopard_cyphal1.setNodeID(id1);
-    loopard_cyphal2.setNodeID(id2);
-
-    std::tuple<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>> adapters(loopard_cyphal1, loopard_cyphal2);
-
-    auto task_sendheartbeat =
-        alloc_shared_custom<TaskSendHeartBeat<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(
-            taskAllocator, 1000, 0, 0, adapters);
-
-    diagnostics = Heap::getDiagnostics();
-    CHECK(diagnostics.allocated > allocated);
-    CHECK(task_sendheartbeat.use_count() == 1);
-
-    RegistrationManager registration_manager;
-    registration_manager.add(task_sendheartbeat);
-    CHECK(registration_manager.containsTask(task_sendheartbeat));
-    CHECK(task_sendheartbeat.use_count() == 2);
-
-    registration_manager.remove(task_sendheartbeat);
-    CHECK(!registration_manager.containsTask(task_sendheartbeat));
-    CHECK(task_sendheartbeat.use_count() == 1);
-
-    task_sendheartbeat.reset();
-    diagnostics = Heap::getDiagnostics();
-    CHECK(diagnostics.allocated == allocated);
 }

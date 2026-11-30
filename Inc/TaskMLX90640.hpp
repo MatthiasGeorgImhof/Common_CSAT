@@ -8,7 +8,6 @@
 #include "Task.hpp"
 #include "MLX90640.hpp"
 #include "PowerSwitch.hpp"
-#include "RegistrationManager.hpp"
 #include "ImageBufferConcept.hpp"
 #include "Trigger.hpp"
 
@@ -75,20 +74,11 @@ public:
 
     virtual ~TaskMLX90640() = default;
 
-    void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override
-    {
-        manager->subscribe(PURE_HANDLER, task);
-    }
-    void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override
-    {
-        manager->unsubscribe(PURE_HANDLER, task);
-    }
-
     MLXState getState() const { return state_; }
     MLXMode getMode() const { return mode_; }
     uint32_t getBurstRemaining() const { return burstRemaining_; }
 
-protected:
+public:
     void handleTaskImpl() override
     {
         log(LOG_LEVEL_DEBUG, "TaskMLX90640 handled in state %d\r\n", static_cast<uint8_t>(state_));

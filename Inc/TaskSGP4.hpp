@@ -2,7 +2,6 @@
 #define INC_TASKSGP4_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "Logger.hpp"
 #include "TimeUtils.hpp"
 #include "coordinate_transformations.hpp"
@@ -146,8 +145,6 @@ public:
     TaskSGP4() = delete;
     TaskSGP4(SGP4 &sgp4, uint32_t interval, uint32_t tick) : TaskFromBuffer(interval, tick), sgp4_(sgp4) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 private:
@@ -201,16 +198,6 @@ void TaskSGP4::handleTaskImpl()
 {
     // Process all transfers in the buffer
     processTLEMessages();
-}
-
-void TaskSGP4::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->server(subscriptions[0], task);
-}
-
-void TaskSGP4::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unserver(subscriptions[0], task);
 }
 
 static_assert(std::is_standard_layout_v<SGP4TwoLineElement>, "SGP4TwoLineElement is not a standard layout type");                                 // Important for some comparisons

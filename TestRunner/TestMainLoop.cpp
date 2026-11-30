@@ -8,9 +8,8 @@
 #include "cyphal.hpp"
 #include "canard_adapter.hpp"
 #include "loopard_adapter.hpp"
-#include "RegistrationManager.hpp"
 #include "ServiceManager.hpp"
-#include "StaticServiceManager.hpp"
+#include "ServiceManager.hpp"
 #include "SubscriptionManager.hpp"
 #include "ProcessRxQueue.hpp"
 #include "GpioPin.hpp"
@@ -40,12 +39,6 @@ struct TestLocalHeap
     }
 };
 
-template <typename T, typename... Args>
-static void register_task_with_heap(RegistrationManager &rm, Args &&...args)
-{
-    static SafeAllocator<T, TestLocalHeap> alloc;
-    rm.add(alloc_unique_custom<T>(alloc, std::forward<Args>(args)...));
-}
 using CanardCyphal = Cyphal<CanardAdapter>;
 using SerardCyphal = Cyphal<CanardAdapter>;
 
@@ -96,130 +89,8 @@ static constexpr uint32_t GPIOC_BASE = static_cast<uint32_t>(0xAABBCCDD); // val
 struct CanardMemoryResource canard_memory = { nullptr, canardMemoryDeallocate, canardMemoryAllocate};
 CircularBuffer<HeaderFrame<8>, 4> rx_buffer;
 
+
 TEST_CASE("TaskMainLoop Serial: TaskSendHeartBeat TaskBlinkLED TaskCheckMemory")
-{
-    constexpr uint8_t SERIAL_MTU = 16;
-    o1heap = o1heapInit(o1heap_buffer, O1HEAP_SIZE);
-    CHECK(o1heap != nullptr);
-
-    LoopardAdapter loopard_adapter;
-    Cyphal<LoopardAdapter> loopard_cyphal(&loopard_adapter);
-    loopard_cyphal.setNodeID(cyphal_node_id);
-
-    serial_adapter.ins = canardInit(canard_memory);
-    serial_adapter.que = canardTxInit(16, SERIAL_MTU, canard_memory);
-    Cyphal<CanardAdapter> serial_cyphal(&serial_adapter);
-    serial_cyphal.setNodeID(cyphal_node_id);
-
-    std::tuple<Cyphal<CanardAdapter>> adapters = {serial_cyphal};
-
-    RegistrationManager registration_manager;
-
-    using TSHeartSerard = TaskSendHeartBeat<SerardCyphal>;
-    register_task_with_heap<TSHeartSerard>(registration_manager, 1000U, 100U, static_cast<CyphalTransferID>(0), adapters);
-
-    using LEDPin  = GpioPin<GPIOC_BASE, GPIO_PIN_5>;
-    using TBlink = TaskBlinkLED<LEDPin>;
-    register_task_with_heap<TBlink>(registration_manager, 1000U, 100U);
-
-    using TCheckMem = TaskCheckMemory;
-    register_task_with_heap<TCheckMem>(registration_manager, o1heap, 2000U, 100U);
-
-    REQUIRE(registration_manager.getHandlers().size() == 3);
-
-    ServiceManager service_manager(registration_manager.getHandlers());
-    SubscriptionManager subscription_manager;
-    subscription_manager.subscribe<SubscriptionManager::MessageTag>(registration_manager.getSubscriptions(), adapters);
-    subscription_manager.subscribe<SubscriptionManager::RequestTag>(registration_manager.getServers(), adapters);
-    subscription_manager.subscribe<SubscriptionManager::ResponseTag>(registration_manager.getClients(), adapters);
-
-    LoopManager<TestLocalHeap> loop_manager;
-
-    O1HeapDiagnostics diagnostic_before = o1heapGetDiagnostics(o1heap);
-    clear_uart_tx_buffer();
-
-    REQUIRE(service_manager.getHandlers().size() == 3);
-    REQUIRE(subscription_manager.getSubscriptions().size() == 0);
-
-    SerialTxQueueDrainer<SERIAL_MTU> serial_drainer(&serial_adapter, huart2_);
-    for (uint32_t tick = 3000; tick <= 90000; tick += 3000)
-    {
-        HAL_SetTick(tick);
-        log(LOG_LEVEL_TRACE, "while loop: %d\r\n", HAL_GetTick());
-        loop_manager.ProcessRxQueue(&serial_cyphal, &service_manager, adapters, rx_buffer);
-        loop_manager.LoopProcessRxQueue(&loopard_cyphal, &service_manager, adapters);
-        service_manager.handleServices();
-        serial_drainer.drain();
-
-        CHECK(get_uart_tx_buffer_count() == sizeof(COBSHeaderFrame<SERIAL_MTU>));
-        clear_uart_tx_buffer();
-    }
-    O1HeapDiagnostics diagnostic_after = o1heapGetDiagnostics(o1heap);
-    CHECK(diagnostic_before.allocated == diagnostic_after.allocated);
-}
-
-TEST_CASE("TaskMainLoop CAN: TaskSendHeartBeat TaskBlinkLED TaskCheckMemory")
-{
-    o1heap = o1heapInit(o1heap_buffer, O1HEAP_SIZE);
-    CHECK(o1heap != nullptr);
-
-    LoopardAdapter loopard_adapter;
-    Cyphal<LoopardAdapter> loopard_cyphal(&loopard_adapter);
-    loopard_cyphal.setNodeID(cyphal_node_id);
-
-    canard_adapter.ins = canardInit(canard_memory);
-    canard_adapter.que = canardTxInit(16, CANARD_MTU_CAN_CLASSIC, canard_memory);
-    Cyphal<CanardAdapter> canard_cyphal(&canard_adapter);
-    canard_cyphal.setNodeID(cyphal_node_id);
-
-    std::tuple<Cyphal<CanardAdapter>> adapters = {canard_cyphal};
-
-    RegistrationManager registration_manager;
-
-    using TSHeartSerard = TaskSendHeartBeat<SerardCyphal>;
-    register_task_with_heap<TSHeartSerard>(registration_manager, 1000U, 100U, static_cast<CyphalTransferID>(0), adapters);
-
-    using LEDPin  = GpioPin<GPIOC_BASE, GPIO_PIN_5>;
-    using TBlink = TaskBlinkLED<LEDPin>;
-    register_task_with_heap<TBlink>(registration_manager, 1000U, 100U);
-
-    using TCheckMem = TaskCheckMemory;
-    register_task_with_heap<TCheckMem>(registration_manager, o1heap, 2000U, 100U);
-
-    REQUIRE(registration_manager.getHandlers().size() == 3);
-
-    ServiceManager service_manager(registration_manager.getHandlers());
-    SubscriptionManager subscription_manager;
-    subscription_manager.subscribe<SubscriptionManager::MessageTag>(registration_manager.getSubscriptions(), adapters);
-    subscription_manager.subscribe<SubscriptionManager::RequestTag>(registration_manager.getServers(), adapters);
-    subscription_manager.subscribe<SubscriptionManager::ResponseTag>(registration_manager.getClients(), adapters);
-
-    LoopManager<TestLocalHeap> loop_manager;
-
-    O1HeapDiagnostics diagnostic_before = o1heapGetDiagnostics(o1heap);
-    clear_can_tx_buffer();
-
-    REQUIRE(service_manager.getHandlers().size() == 3);
-    REQUIRE(subscription_manager.getSubscriptions().size() == 0);
-
-    CanTxQueueDrainer can_drainer(&canard_adapter, hcan_);
-    for (uint32_t tick = 3000; tick <= 90000; tick += 3000)
-    {
-        HAL_SetTick(tick);
-        log(LOG_LEVEL_TRACE, "while loop: %d\r\n", HAL_GetTick());
-        loop_manager.ProcessRxQueue(&canard_cyphal, &service_manager, adapters, rx_buffer);
-        loop_manager.LoopProcessRxQueue(&loopard_cyphal, &service_manager, adapters);
-        service_manager.handleServices();
-        can_drainer.drain();
-
-        CHECK(get_can_tx_buffer_count() == 1);
-        clear_can_tx_buffer();
-    }
-    O1HeapDiagnostics diagnostic_after = o1heapGetDiagnostics(o1heap);
-    CHECK(diagnostic_before.allocated == diagnostic_after.allocated);
-}
-
-TEST_CASE("TaskMainLoop StaticServiceManager Serial: TaskSendHeartBeat TaskBlinkLED TaskCheckMemory")
 {
     constexpr uint8_t SERIAL_MTU = 16;
     o1heap = o1heapInit(o1heap_buffer, O1HEAP_SIZE);
@@ -241,7 +112,7 @@ TEST_CASE("TaskMainLoop StaticServiceManager Serial: TaskSendHeartBeat TaskBlink
     using TCheckMem     = TaskCheckMemory;
     using TSHeartSerard = TaskSendHeartBeat<SerardCyphal>;
 
-    StaticServiceManager service_manager{
+    ServiceManager service_manager{
         emplace_task<TSHeartSerard>(1000U, 100U, static_cast<CyphalTransferID>(0), adapters),
         emplace_task<TBlink>(1000U, 100U),
         emplace_task<TCheckMem>(o1heap, 2000U, 100U)
@@ -279,7 +150,7 @@ TEST_CASE("TaskMainLoop StaticServiceManager Serial: TaskSendHeartBeat TaskBlink
     CHECK(diagnostic_before.allocated == diagnostic_after.allocated);
 }
 
-TEST_CASE("TaskMainLoop StaticServiceManager CAN: TaskSendHeartBeat TaskBlinkLED TaskCheckMemory")
+TEST_CASE("TaskMainLoop CAN: TaskSendHeartBeat TaskBlinkLED TaskCheckMemory")
 {
     o1heap = o1heapInit(o1heap_buffer, O1HEAP_SIZE);
     CHECK(o1heap != nullptr);
@@ -300,7 +171,7 @@ TEST_CASE("TaskMainLoop StaticServiceManager CAN: TaskSendHeartBeat TaskBlinkLED
     using TCheckMem     = TaskCheckMemory;
     using TSHeartSerard = TaskSendHeartBeat<SerardCyphal>;
 
-    StaticServiceManager service_manager{
+    ServiceManager service_manager{
         emplace_task<TSHeartSerard>(1000U, 100U, static_cast<CyphalTransferID>(0), adapters),
         emplace_task<TBlink>(1000U, 100U),
         emplace_task<TCheckMem>(o1heap, 2000U, 100U)

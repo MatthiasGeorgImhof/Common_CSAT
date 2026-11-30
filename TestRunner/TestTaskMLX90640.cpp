@@ -7,7 +7,6 @@
 #include "mock_hal.h"
 
 #include "TaskMLX90640.hpp"
-#include "RegistrationManager.hpp"
 #include "Trigger.hpp"
 
 
@@ -184,13 +183,12 @@ TEST_CASE("TaskMLX90640 basic state progression")
 {
     HAL_SetTick(0);
 
-    RegistrationManager mgr;
     auto pwr = std::make_shared<MockPower>();
     auto mlx = std::make_shared<MockMLX>();
     auto imgBuf = std::make_shared<MockImageBuffer>();
 
     OnceTrigger trig;
-    auto task = std::make_shared<TaskMLX90640<MockPower, MockMLX, MockImageBuffer, OnceTrigger>>(
+    auto task = TaskMLX90640<MockPower, MockMLX, MockImageBuffer, OnceTrigger>(
         *pwr,
         CIRCUITS::CIRCUIT_0,
         *mlx,
@@ -201,11 +199,9 @@ TEST_CASE("TaskMLX90640 basic state progression")
         0, 0, 0    // sleep_interval, operate_interval, tick
     );
 
-    mgr.add(task);
-
     for (int i = 0; i < 5000; i++) {
         advance_time_ms(1);
-        task->handleTask();
+        task.handleTask();
     }
 
     CHECK(pwr->on_called == true);
@@ -213,20 +209,19 @@ TEST_CASE("TaskMLX90640 basic state progression")
     CHECK(mlx->readSubpage_calls >= 2);
     CHECK(mlx->sleep_called == true);
     CHECK(pwr->off_called == true);
-    CHECK(task->getState() == MLXState::Waiting);
+    CHECK(task.getState() == MLXState::Waiting);
 }
 
 TEST_CASE("TaskMLX90640 OneShot mode produces exactly one frame")
 {
     HAL_SetTick(0);
 
-    RegistrationManager mgr;
     auto pwr = std::make_shared<MockPower>();
     auto mlx = std::make_shared<MockMLX>();
     auto imgBuf = std::make_shared<MockImageBuffer>();
 
     OnceTrigger trig;
-    auto task = std::make_shared<TaskMLX90640<MockPower, MockMLX, MockImageBuffer, OnceTrigger>>(
+    auto task = TaskMLX90640<MockPower, MockMLX, MockImageBuffer, OnceTrigger>(
         *pwr,
         CIRCUITS::CIRCUIT_0,
         *mlx,
@@ -237,22 +232,19 @@ TEST_CASE("TaskMLX90640 OneShot mode produces exactly one frame")
         0, 0, 0   // sleep_interval, operate_interval, tick
     );
 
-    mgr.add(task);
-
     for (int i = 0; i < 5000; i++) {
         advance_time_ms(1);
-        task->handleTask();
+        task.handleTask();
     }
 
     CHECK(mlx->readSubpage_calls >= 2);   // exactly one frame
-    CHECK(task->getState() == MLXState::Waiting);
+    CHECK(task.getState() == MLXState::Waiting);
 }
 
 TEST_CASE("TaskMLX90640 Burst mode produces N frames")
 {
     HAL_SetTick(0);
 
-    RegistrationManager mgr;
     auto pwr = std::make_shared<MockPower>();
     auto mlx = std::make_shared<MockMLX>();
     auto imgBuf = std::make_shared<MockImageBuffer>();
@@ -260,7 +252,7 @@ TEST_CASE("TaskMLX90640 Burst mode produces N frames")
     const int N = 3;
 
     OnceTrigger trig;
-    auto task = std::make_shared<TaskMLX90640<MockPower, MockMLX, MockImageBuffer, OnceTrigger>>(
+    auto task = TaskMLX90640<MockPower, MockMLX, MockImageBuffer, OnceTrigger>(
         *pwr,
         CIRCUITS::CIRCUIT_0,
         *mlx,
@@ -271,31 +263,27 @@ TEST_CASE("TaskMLX90640 Burst mode produces N frames")
         0, 0, 0   // sleep_interval, operate_interval, tick
     );
 
-    mgr.add(task);
-
     for (int i = 0; i < 5000; i++) {
         advance_time_ms(1);
-        task->handleTask();
+        task.handleTask();
     }
 
     CHECK(mlx->readSubpage_calls == 2 * N);
-    CHECK(task->getState() == MLXState::Waiting);
+    CHECK(task.getState() == MLXState::Waiting);
 }
 
 TEST_CASE("TaskMLX90640 with MockTriggerAlways produces multiple cycles")
 {
     HAL_SetTick(0);
 
-    RegistrationManager mgr;
     auto pwr    = std::make_shared<MockPower>();
     auto mlx    = std::make_shared<MockMLX>();
     auto imgBuf = std::make_shared<MockImageBuffer>();
     MockTriggerAlways trig;
 
     // OneShot mode: each cycle produces exactly 1 frame
-    auto task = std::make_shared<
-        TaskMLX90640<MockPower, MockMLX, MockImageBuffer, MockTriggerAlways>
-    >(
+    auto task = TaskMLX90640<MockPower, MockMLX, MockImageBuffer, MockTriggerAlways>
+    (
         *pwr,
         CIRCUITS::CIRCUIT_0,
         *mlx,
@@ -306,12 +294,10 @@ TEST_CASE("TaskMLX90640 with MockTriggerAlways produces multiple cycles")
         0, 0, 0    // sleep_interval, operate_interval, tick
     );
 
-    mgr.add(task);
-
     // Run long enough for multiple cycles
     for (int i = 0; i < 5000; i++) {
         advance_time_ms(1);
-        task->handleTask();
+        task.handleTask();
     }
 
 CHECK(imgBuf->add_image_calls > 1);   // multiple acquisition events happened

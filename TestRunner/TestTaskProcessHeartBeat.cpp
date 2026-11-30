@@ -2,7 +2,6 @@
 #include "doctest/doctest.h"
 
 #include "TaskProcessHeartBeat.hpp"
-#include "RegistrationManager.hpp"
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"
 #include "_4111Spyglass.h"
@@ -61,19 +60,6 @@ std::shared_ptr<CyphalTransfer> createHeartbeatTransfer(uint32_t uptime, uint8_t
     transfer->metadata.remote_node_id = node_id;
 
     return transfer;
-}
-
-TEST_CASE("TaskProcessHeartBeat registers and unregisters correctly")
-{
-    RegistrationManager manager;
-    DummyAdapter adapter(1);
-    std::tuple<DummyAdapter &> adapters(adapter);
-    auto task = std::make_shared<TaskProcessHeartBeat<DummyAdapter &>>(100, 0, adapters);
-
-    task->registerTask(&manager, task);
-    REQUIRE(manager.containsTask(task));
-    task->unregisterTask(&manager, task);
-    REQUIRE(! manager.containsTask(task));
 }
 
 TEST_CASE("TaskProcessHeartBeat processes valid heartbeat transfer")

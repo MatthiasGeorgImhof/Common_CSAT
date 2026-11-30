@@ -6,33 +6,6 @@
 #include "TaskCheckMemory.hpp"
 #include "o1heap.h"
 #include "Task.hpp" // Include Task.hpp for TaskWithPublication etc.
-#include "RegistrationManager.hpp"
-
-// Mock RegistrationManager
-class MockRegistrationManager : public RegistrationManager
-{
-public:
-    template <typename... Adapters>
-    void subscribe(const CyphalSubscription &subscription, std::shared_ptr<Task> task, std::tuple<Adapters...> &adapters)
-    {
-        subscribed_ = true;
-    }
-
-    template <typename... Adapters>
-    void unsubscribe(const CyphalSubscription &subscription, std::shared_ptr<Task> task, std::tuple<Adapters...> &adapters)
-    {
-        subscribed_ = false;
-    }
-
-    bool
-    isSubscribed() const
-    {
-        return subscribed_;
-    }
-
-private:
-    bool subscribed_ = false;
-};
 
 TEST_CASE("TaskCheckMemory")
 {
@@ -44,10 +17,6 @@ TEST_CASE("TaskCheckMemory")
     // Create a TaskCheckMemory instance
     TaskCheckMemory task(heap, 100, 0); // Interval = 100, Shift = 0
 
-    // Create Registration Manager
-    MockRegistrationManager manager;
-    std::shared_ptr<Task> task_ptr = std::make_shared<TaskCheckMemory>(task);
-    task.registerTask(&manager, task_ptr);
     // Initial state check (before handleTask is called) - you might need more
     // specific checks depending on your O1Heap initialization.
     O1HeapDiagnostics diagnostic_before = o1heapGetDiagnostics(heap);

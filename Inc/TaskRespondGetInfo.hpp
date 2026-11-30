@@ -2,7 +2,6 @@
 #define INC_TASKRESPONDGETINFO_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "Logger.hpp"
 
 #include "cyphal_subscriptions.hpp"
@@ -20,8 +19,6 @@ public:
         std::memcpy(name_, name, 50);
     }
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 public:
@@ -81,18 +78,6 @@ void TaskRespondGetInfo<Adapters...>::handleTaskImpl()
         log(LOG_LEVEL_DEBUG, "TaskRespondGetInfo::handleTaskImpl: shared counter %4d\r\n", transfer.use_count());
 
     }
-}
-
-template <typename... Adapters>
-void TaskRespondGetInfo<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->server(servers[0], task);
-}
-
-template <typename... Adapters>
-void TaskRespondGetInfo<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unserver(servers[0], task);
 }
 
 static_assert(containsResponseByPortIdCompileTime<uavcan_node_GetInfo_1_0_FIXED_PORT_ID_>(),

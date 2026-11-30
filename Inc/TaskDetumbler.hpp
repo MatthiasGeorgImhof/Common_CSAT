@@ -3,7 +3,6 @@
 #pragma once
 
 #include <Task.hpp>
-#include "RegistrationManager.hpp"
 #include "OrientationService.hpp"
 #include "MagneticBDotController.hpp"
 #include "Logger.hpp"
@@ -23,8 +22,6 @@ public:
     TaskDetumbler() = delete;
     TaskDetumbler(const DetumblerSystem::Config &detumbler_config, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskDetumblerBase(interval, tick), adapters_(adapters), detumbler_(detumbler_config) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 public:
@@ -36,18 +33,6 @@ private:
     std::tuple<Adapters...>& adapters_;
     DetumblerSystem detumbler_;
 };
-
-template <typename... Adapters>
-void TaskDetumbler<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->subscribe(subscriptions[0], task);
-}
-
-template <typename... Adapters>
-void TaskDetumbler<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unsubscribe(subscriptions[0], task);
-}
 
 template <typename... Adapters>
 void TaskDetumbler<Adapters...>::handleTaskImpl()

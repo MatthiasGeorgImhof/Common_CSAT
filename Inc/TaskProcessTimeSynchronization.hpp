@@ -2,7 +2,6 @@
 #define INC_TASKPROCESSTIMESYNCHRONIZATION_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "TimeUtils.hpp"
 
 #include "cyphal_subscriptions.hpp"
@@ -24,10 +23,6 @@ public:
     TaskProcessTimeSynchronization(RTC_HandleTypeDef *hrtc, uint32_t interval, uint32_t tick) : Task(interval, tick), hrtc_(hrtc), previous_millisecond_(0) {}
 
     virtual void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override;
-
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-
     virtual void handleTaskImpl() override;
 
 public:
@@ -39,18 +34,6 @@ protected:
     RTC_HandleTypeDef *hrtc_;
     uint32_t previous_millisecond_;
 };
-
-void TaskProcessTimeSynchronization::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->subscribe(subscriptions[0], task);
-}
-
-void TaskProcessTimeSynchronization::handleTaskImpl() {}
-
-void TaskProcessTimeSynchronization::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unsubscribe(subscriptions[0], task);
-}
 
 void TaskProcessTimeSynchronization::handleMessage(std::shared_ptr<CyphalTransfer> transfer)
 {
@@ -70,6 +53,8 @@ void TaskProcessTimeSynchronization::handleMessage(std::shared_ptr<CyphalTransfe
     HAL_RTC_SetDate(hrtc_, &rtc.date, RTC_FORMAT_BIN);
     HAL_RTCEx_SetSynchroShift(hrtc_,RTC_SHIFTADD1S_RESET, rtc.time.SubSeconds);
 }
+
+void TaskProcessTimeSynchronization::handleTaskImpl() {}
 
 static_assert(containsMessageByPortIdCompileTime<uavcan_time_Synchronization_1_0_FIXED_PORT_ID_>(),
               "uavcan_time_Synchronization_1_0_FIXED_PORT_ID_ must be in CYPHAL_MESSAGES");

@@ -7,7 +7,6 @@
 #include <memory>
 #include <tuple>
 
-#include "RegistrationManager.hpp"
 #include "ServiceManager.hpp"
 #include "TaskRemoteProcessCall.hpp"
 #include "cyphal.hpp"
@@ -170,34 +169,4 @@ TEST_CASE("TaskRemoteProcessCall: dispatches matching ExecuteCommand and returns
 
     auto r6 = send_cmd(999, 6);
     CHECK(r6.status == uavcan_node_ExecuteCommand_Response_1_3_STATUS_BAD_COMMAND);
-}
-
-TEST_CASE("TaskRemoteProcessCall: registers and unregisters ExecuteCommand server")
-{
-    RegistrationManager registration_manager;
-    LoopardAdapter loopard1;
-    loopard1.memory_allocate = loopardMemoryAllocate;
-    loopard1.memory_free     = loopardMemoryFree;
-
-    Cyphal<LoopardAdapter> loopard_cyphal1(&loopard1);
-    loopard_cyphal1.setNodeID(11);
-    std::tuple<Cyphal<LoopardAdapter>> adapters(loopard_cyphal1);
-
-    const std::array<RpcEntry, 1> table = {
-        make_rpc_entry<free_rpc_fn>(0)
-    };
-
-    auto task = std::make_shared<TaskRemoteProcessCall<Cyphal<LoopardAdapter>>>(
-        table, 100, 0, adapters);
-
-    CHECK(registration_manager.getServers().size() == 0);
-
-    task->registerTask(&registration_manager, task);
-    CHECK(registration_manager.getServers().size() == 1);
-    CHECK(registration_manager.getServers().containsIf([&](const CyphalPortID& port_id) {
-        return port_id == uavcan_node_ExecuteCommand_1_3_FIXED_PORT_ID_;
-    }));
-
-    task->unregisterTask(&registration_manager, task);
-    CHECK(registration_manager.getServers().size() == 0);
 }

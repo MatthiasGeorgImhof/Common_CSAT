@@ -6,7 +6,6 @@
 #include <span>
 
 #include "Logger.hpp"
-#include "RegistrationManager.hpp"
 #include "Task.hpp"
 
 #include "cyphal_subscriptions.hpp"
@@ -65,16 +64,6 @@ public:
                           std::tuple<Adapters...>& adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters),
           entries_(entries) {}
-
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
-    {
-        manager->server(servers[0], task);
-    }
-
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
-    {
-        manager->unserver(servers[0], task);
-    }
 
     void handleTaskImpl() override
     {

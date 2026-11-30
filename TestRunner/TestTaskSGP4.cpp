@@ -15,7 +15,6 @@
 #include "mock_hal.h"
 
 #include "loopard_adapter.hpp"
-#include "RegistrationManager.hpp"
 #include "ServiceManager.hpp"
 #include "HeapAllocation.hpp"
 

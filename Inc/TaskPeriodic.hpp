@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <memory>
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 
 #include "Logger.hpp"
 
@@ -18,16 +17,6 @@ public:
         : Task(interval, tick), cb_(cb), ctx_(ctx) {}
 
     void handleMessage(std::shared_ptr<CyphalTransfer>) override {}
-
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
-    {
-        manager->subscribe(PURE_HANDLER, task);
-    }
-
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
-    {
-        manager->unsubscribe(PURE_HANDLER, task);
-    }
 
     void handleTaskImpl() override
     {

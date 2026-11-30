@@ -8,9 +8,6 @@
 #include "HeapAllocation.hpp"
 using LocalHeap = HeapAllocation<65536>;
 
-#include "RegistrationManager.hpp"
-#include "Task.hpp"
-#include "task_helpers.hpp"
 #include "TaskPeriodic.hpp"
 
 #ifdef __x86_64__
@@ -70,59 +67,19 @@ TEST_CASE("TaskPeriodic: invokes free-function callback and safely ignores null 
     null_task.handleMessage(nullptr); // no-op
 }
 
-TEST_CASE("TaskPeriodic: subscribes and unsubscribes as PURE_HANDLER on RegistrationManager")
-{
-    RegistrationManager registration_manager;
-    DummyCounter counter{};
-
-    auto task = std::make_shared<TaskPeriodic>(
-        [](void* ctx) -> bool { return static_cast<DummyCounter*>(ctx)->tick(); },
-        &counter,
-        500,
-        100);
-
-    CHECK(registration_manager.getSubscriptions().size() == 0);
-
-    task->registerTask(&registration_manager, task);
-    CHECK(registration_manager.getSubscriptions().size() == 0);
-
-    task->unregisterTask(&registration_manager, task);
-    CHECK(registration_manager.getSubscriptions().size() == 0);
-}
-
 TEST_CASE("TaskHelpers: register_periodic binds member methods and free functions via LocalHeap")
 {
     LocalHeap::initialize();
-    RegistrationManager registration_manager;
 
-    DummyCounter counter1{10, 5};
-    DummyCounter counter2{0, 2};
+    DummyCounter counter{10, 5};
     g_free_fn_calls = 0;
 
-    CHECK(registration_manager.getSubscriptions().size() == 0);
-
-    // Note: if your TaskHelpers uses Option 2, replace with TaskRegistrar<LocalHeap>::register_periodic
-    register_periodic<&DummyCounter::tick>(registration_manager, counter1, 250, 100);
-    register_periodic<&DummyCounter::tick>(registration_manager, counter2, 500, 100);
-    register_periodic<dummy_free_callback>(registration_manager, 1000, 100);
-
-    // All three periodic tasks registered PURE_HANDLER subscriptions
-    CHECK(registration_manager.getSubscriptions().size() == 0);
-
-    // Trigger each registered PURE_HANDLER task directly
-    for (auto& sub : registration_manager.getSubscriptions())
-    {
-        // If your subscription wrapper exposes the Task pointer, invoke handleTaskImpl()
-        (void)sub;
-    }
-
     // Verify captured references remain intact if invoked via TaskPeriodic directly
-    TaskPeriodic direct1(
+    TaskPeriodic direct(
         [](void* ctx) -> bool { return static_cast<DummyCounter*>(ctx)->tick(); },
-        &counter1,
+        &counter,
         250,
         100);
-    direct1.handleTaskImpl();
-    CHECK(counter1.ticks == 15);
-    CHECK(counter2.ticks == 0);
+    direct.handleTaskImpl();
+    CHECK(counter.ticks == 15);
 }

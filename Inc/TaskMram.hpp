@@ -7,7 +7,6 @@
 #include <optional>
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "Transport.hpp"
 #include "RecordRegistry.hpp"
 
@@ -76,20 +75,6 @@ public:
 			 std::tuple<Adapters...> &adapters)
 		: TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), backend_(backend)
 	{
-	}
-
-	void registerTask(RegistrationManager *manager,
-					  std::shared_ptr<Task> task) override
-	{
-		manager->server(servers[0], task);
-		manager->server(servers[1], task);
-	}
-
-	void unregisterTask(RegistrationManager *manager,
-						std::shared_ptr<Task> task) override
-	{
-		manager->unserver(servers[0], task);
-		manager->unserver(servers[1], task);
 	}
 
 	void handleTaskImpl() override

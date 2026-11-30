@@ -13,9 +13,6 @@ public:
         , canard_adapter(adapter)
     {}
 
-    virtual void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
-
     virtual void handleTaskImpl() override;
 
 protected:
@@ -26,16 +23,6 @@ inline void TaskCheckTxQueue::handleTaskImpl()
 {
 	log(LOG_LEVEL_DEBUG, "TaskCheckTxQueue queue capacity %d size %d\r\n", canard_adapter.que.capacity, canard_adapter.que.size);
     tx_drainer.irq_safe_drain();
-}
-
-inline void TaskCheckTxQueue::registerTask(RegistrationManager* manager, std::shared_ptr<Task> task)
-{
-    manager->subscribe(PURE_HANDLER, task);
-}
-
-inline void TaskCheckTxQueue::unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task)
-{
-    manager->unsubscribe(PURE_HANDLER, task);
 }
 
 #endif // _TASKCHECKTXQUEUE_HPP_

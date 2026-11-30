@@ -6,7 +6,6 @@
 #include "IMU.hpp"
 #include "mock_hal.h"
 #include "TimeUtils.hpp"
-#include "RegistrationManager.hpp"
 #include "loopard_adapter.hpp"
 #include <array>
 #include <tuple>

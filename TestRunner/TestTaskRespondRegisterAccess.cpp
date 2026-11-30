@@ -21,7 +21,6 @@
 #include "Task.hpp"
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"
-#include "RegistrationManager.hpp"
 #include "ServiceManager.hpp"
 
 #include "uavcan/_register/Access_1_0.h"
@@ -242,6 +241,7 @@ public:
 // // ------------------------------------------------------------
 // // Tests
 // // ------------------------------------------------------------
+// TODO
 // TEST_CASE("TaskRespondRegisterAccess: Get on erased MRAM returns empty value with mutable/persistent flags")
 // {
 //     LoopardAdapter loopard1, loopard2;
@@ -342,6 +342,7 @@ TEST_CASE("TaskRespondRegisterAccess: Basic Get")
     CHECK(resp2.value.real32.value.elements[0] == doctest::Approx(3.5f));
 }
 
+// TODO
 // TEST_CASE("TaskRespondRegisterAccess: Set assigns value, responds with retrieved value, and updates RecordStore")
 // {
 //     LoopardAdapter loopard1, loopard2;
@@ -535,42 +536,4 @@ TEST_CASE("TaskRespondRegisterAccess: Basic Get")
 //         CHECK(resp2.persistent == false);
 //         CHECK(uavcan_register_Value_1_0_is_empty_(&resp2.value));
 //     }
-// }
-
-// TEST_CASE("TaskRespondRegisterAccess: registers and unregisters correctly")
-// {
-//     RegistrationManager registration_manager;
-
-//     LoopardAdapter loopard1, loopard2;
-//     loopard1.memory_allocate = loopardMemoryAllocate;
-//     loopard1.memory_free     = loopardMemoryFree;
-//     loopard2.memory_allocate = loopardMemoryAllocate;
-//     loopard2.memory_free     = loopardMemoryFree;
-
-//     Cyphal<LoopardAdapter> loopard_cyphal1(&loopard1), loopard_cyphal2(&loopard2);
-//     loopard_cyphal1.setNodeID(11);
-//     loopard_cyphal2.setNodeID(12);
-//     std::tuple<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>> adapters(loopard_cyphal1, loopard_cyphal2);
-
-//     RamStorageMock<sizeof(TestAccessLayout)> mock;
-//     RamMockBackend backend(mock);
-//     RecordStore<TestAccessLayout, decltype(backend)> store(backend);
-//     RegisterTable<TestAccessLayout, uavcan_register_Value_1_0> registry;
-
-//     auto task = std::make_shared<TaskRespondRegisterAccess<
-//         decltype(registry),
-//         decltype(store),
-//         Cyphal<LoopardAdapter>,
-//         Cyphal<LoopardAdapter>>>(registry, store, 1000, 0, adapters);
-
-//     CHECK(registration_manager.getServers().size() == 0);
-
-//     task->registerTask(&registration_manager, task);
-//     CHECK(registration_manager.getServers().size() == 1);
-//     CHECK(registration_manager.getServers().containsIf([&](const CyphalPortID& port_id) {
-//         return port_id == uavcan_register_Access_1_0_FIXED_PORT_ID_;
-//     }));
-
-//     task->unregisterTask(&registration_manager, task);
-//     CHECK(registration_manager.getServers().size() == 0);
 // }

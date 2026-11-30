@@ -4,7 +4,6 @@
 #include "TrivialImageBuffer.hpp"
 #include "InputOutputStream.hpp"
 #include "TaskRequestWrite.hpp"
-#include "RegistrationManager.hpp"
 #include "Logger.hpp"
 
 #include <vector>
@@ -31,29 +30,6 @@ struct DummyAdapter
 
     CyphalNodeID node_id;
 };
-
-// ------------------------------------------------------------
-// Stub RegistrationManager methods for this test binary
-// ------------------------------------------------------------
-void RegistrationManager::subscribe(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::subscribe(const CyphalPortID) {}
-
-void RegistrationManager::unsubscribe(const CyphalPortID, std::shared_ptr<Task>) {}
-
-void RegistrationManager::publish(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::publish(const CyphalPortID) {}
-
-void RegistrationManager::unpublish(const CyphalPortID, std::shared_ptr<Task>) {}
-
-void RegistrationManager::client(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::client(const CyphalPortID) {}
-
-void RegistrationManager::unclient(const CyphalPortID, std::shared_ptr<Task>) {}
-
-void RegistrationManager::server(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::server(const CyphalPortID) {}
-
-void RegistrationManager::unserver(const CyphalPortID, std::shared_ptr<Task>) {}
 
 // ------------------------------------------------------------
 // TestCyphalTransfer: owns its payload storage
@@ -260,9 +236,6 @@ public:
     {
         payload_ = p;
     }
-
-    void registerTask(RegistrationManager *, std::shared_ptr<Task>) override {}
-    void unregisterTask(RegistrationManager *, std::shared_ptr<Task>) override {}
 
 private:
     Buffer &buf_;

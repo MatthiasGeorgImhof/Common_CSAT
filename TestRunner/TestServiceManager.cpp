@@ -1,185 +1,209 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest/doctest.h"
 
-#include "ServiceManager.hpp"
-#include "RegistrationManager.hpp"
+#include <array>
 #include <memory>
-#include <iostream> // For cout
+#include <tuple>
+
+#include "ServiceManager.hpp"
+#include "SubscriptionManager.hpp"
 #include "Task.hpp"
+#include "TaskSubscribeNodePortList.hpp"
 #include "cyphal.hpp"
+#include "loopard_adapter.hpp"
+#include "uavcan/node/GetInfo_1_0.h"
+#include "uavcan/node/Heartbeat_1_0.h"
+#include "uavcan/node/port/List_1_0.h"
 
-class RegistrationManager;
+namespace
+{
+using LoopCyphal = Cyphal<LoopardAdapter>;
 
-// DummyAdapter
-class DummyAdapter
+// Pure periodic task (no Cyphal ports)
+class TestPureTask : public Task
 {
 public:
-    DummyAdapter(int value) : value_(value) {}
-    int getValue() const { return value_; }
+    TestPureTask(uint32_t interval, uint32_t shift) : Task(interval, shift) {}
 
-private:
-    int value_;
+    int run_count = 0;
+
+protected:
+    void handleTaskImpl() override { ++run_count; }
 };
 
-// Mock Task class that interacts with the RegistrationManager
-class MockTask : public Task
+// Message subscriber task
+class TestSubTask : public TaskFromBuffer<CyphalBuffer8>
 {
 public:
-    MockTask(uint32_t interval, uint32_t tick) : Task(interval, tick), message_handled(false), task_handled(false) {}
-    ~MockTask() override {}
+    static constexpr std::array<CyphalPortID, 1> subscriptions{
+        uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_
+    };
 
-    void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override
-    {
-        message_handled = true;
-        last_transfer = transfer;
-    }
+    TestSubTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
 
+    int run_count = 0;
+    int rx_count = 0;
+    CyphalPortID last_rx_port = 0;
+
+protected:
     void handleTaskImpl() override
     {
-        task_handled = true;
+        ++run_count;
+        while (!buffer_.is_empty())
+        {
+            auto t = buffer_.pop();
+            ++rx_count;
+            last_rx_port = t->metadata.port_id;
+        }
     }
-
-    // Correct override signature (now taking void* as the manager)
-    void registerTask(RegistrationManager * /*manager*/, std::shared_ptr<Task> /*task*/) override {}
-    void unregisterTask(RegistrationManager * /*manager*/, std::shared_ptr<Task> /*task*/) override {}
-
-    bool message_handled;
-    bool task_handled;
-    std::shared_ptr<CyphalTransfer> last_transfer;
 };
 
-TEST_CASE("ServiceManager: Initialization")
+// Server (Request) & Client (Response) sharing the SAME port ID (GetInfo = 430)
+class TestServerTask : public TaskFromBuffer<CyphalBuffer8>
 {
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    std::shared_ptr<MockTask> task1 = std::make_shared<MockTask>(10, 0);
-    std::shared_ptr<MockTask> task2 = std::make_shared<MockTask>(20, 5);
-
-    handlers.push(TaskHandler{100, task1});
-    handlers.push(TaskHandler{200, task2});
-
-    ServiceManager manager(handlers);
-
-    uint32_t now = 1000;
-    manager.initializeServices(now);
-
-    CHECK(task1->getLastTick() == now);
-    CHECK(task2->getLastTick() == now + 5);
-}
-
-TEST_CASE("ServiceManager: Handle Message")
-{
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    std::shared_ptr<MockTask> task1 = std::make_shared<MockTask>(10, 0);
-    std::shared_ptr<MockTask> task2 = std::make_shared<MockTask>(20, 5);
-
-    handlers.push(TaskHandler{100, task1});
-    handlers.push(TaskHandler{200, task2});
-
-    ServiceManager manager(handlers);
-
-    // Create a dummy transfer
-    CyphalTransferMetadata metadata = {
-        CyphalPriorityNominal,
-        CyphalTransferKindMessage,
-        100, // Matching port ID
-        CYPHAL_NODE_ID_UNSET,
-        CYPHAL_NODE_ID_UNSET,
-        CYPHAL_NODE_ID_UNSET,
-        1,
+public:
+    static constexpr std::array<CyphalPortID, 1> servers{
+        uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
     };
-    auto transfer = std::make_shared<CyphalTransfer>();
-    transfer->metadata = metadata;
 
-    manager.handleMessage(transfer);
+    TestServerTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
 
-    CHECK(task1->message_handled == true);
-    CHECK(task1->last_transfer->metadata.port_id == 100);
-    CHECK(task2->message_handled == false);
+    int rx_count = 0;
 
-    // Send another transfer to task2
-
-    CyphalTransferMetadata metadata2 = {
-        CyphalPriorityNominal,
-        CyphalTransferKindMessage,
-        200, // Matching port ID
-        CYPHAL_NODE_ID_UNSET,
-        CYPHAL_NODE_ID_UNSET,
-        CYPHAL_NODE_ID_UNSET,
-        1,
-    };
-    auto transfer2 = std::make_shared<CyphalTransfer>();
-    transfer2->metadata = metadata2;
-
-    task1->message_handled = false; // reset flag
-
-    manager.handleMessage(transfer2);
-
-    CHECK(task1->message_handled == false);
-    CHECK(task2->message_handled == true);
-    CHECK(task2->last_transfer->metadata.port_id == 200);
-
-    // Send another transfer to port id not in handler
-    CyphalTransferMetadata metadata3 = {
-        CyphalPriorityNominal,
-        CyphalTransferKindMessage,
-        300, // Matching port ID
-        CYPHAL_NODE_ID_UNSET,
-        CYPHAL_NODE_ID_UNSET,
-        CYPHAL_NODE_ID_UNSET,
-        1,
-    };
-    auto transfer3 = std::make_shared<CyphalTransfer>();
-    transfer3->metadata = metadata3;
-
-    task1->message_handled = false; // reset flag
-    task2->message_handled = false; // reset flag
-
-    manager.handleMessage(transfer3);
-
-    CHECK(task1->message_handled == false);
-    CHECK(task2->message_handled == false);
-}
-
-TEST_CASE("ServiceManager: Handle Services")
-{
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    std::shared_ptr<MockTask> task1 = std::make_shared<MockTask>(10, 0);
-    std::shared_ptr<MockTask> task2 = std::make_shared<MockTask>(20, 5);
-
-    handlers.push(TaskHandler{100, task1});
-    handlers.push(TaskHandler{200, task2});
-
-    ServiceManager manager(handlers);
-
-    // *IMPORTANT*: Initialize the services *before* calling handleServices
-    manager.initializeServices(0); // Initialize with a starting tick of 0
-
-    // Advance the tick to ensure the tasks are ready to run
-    uint32_t now = 100; // Advance the tick
-    HAL_SetTick(now);   // Set the mock tick
-
-    manager.handleServices();
-
-    CHECK(task1->task_handled == true);
-    CHECK(task2->task_handled == true);
-
-    // Add debugging checks if the tests fail
-    if (!task1->task_handled)
+protected:
+    void handleTaskImpl() override
     {
-        std::cout << "Task1 not handled: last_tick=" << task1->getLastTick() << ", interval=" << task1->getInterval() << ", now=" << HAL_GetTick() << std::endl;
+        while (!buffer_.is_empty())
+        {
+            (void)buffer_.pop();
+            ++rx_count;
+        }
     }
-    if (!task2->task_handled)
+};
+
+class TestClientTask : public TaskFromBuffer<CyphalBuffer8>
+{
+public:
+    static constexpr std::array<CyphalPortID, 1> clients{
+        uavcan_node_GetInfo_1_0_FIXED_PORT_ID_
+    };
+
+    TestClientTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
+
+    int rx_count = 0;
+
+protected:
+    void handleTaskImpl() override
     {
-        std::cout << "Task2 not handled: last_tick=" << task2->getLastTick() << ", interval=" << task2->getInterval() << ", now=" << HAL_GetTick() << std::endl;
+        while (!buffer_.is_empty())
+        {
+            (void)buffer_.pop();
+            ++rx_count;
+        }
     }
+};
+
+std::shared_ptr<CyphalTransfer> makeTransfer(CyphalTransferKind kind, CyphalPortID port_id)
+{
+    auto t = std::make_shared<CyphalTransfer>();
+    t->metadata.transfer_kind = kind;
+    t->metadata.port_id = port_id;
+    t->payload_size = 0;
+    t->payload = nullptr;
+    return t;
+}
+} // namespace
+
+TEST_CASE("ServiceManager: kNodePorts collects and deduplicates compile-time ports")
+{
+    LoopardAdapter loop_adapter{};
+    std::tuple<LoopCyphal> adapters{LoopCyphal{&loop_adapter}};
+    SubscriptionManager sub_mgr;
+
+    ServiceManager sm{
+        emplace_task<TestPureTask>(100u, 10u),
+        emplace_task<TestSubTask>(100u, 20u),
+        emplace_task<TestServerTask>(100u, 0u),
+        emplace_task<TestClientTask>(100u, 0u),
+        emplace_task<TaskSubscribeNodePortList<LoopCyphal>>(&sub_mgr, 100u, 0u, adapters)
+    };
+
+    using Mgr = decltype(sm);
+    static_assert(Mgr::taskCount() == 5);
+    static_assert(Mgr::kNodePorts.subscriptions.size() == 2);
+    static_assert(Mgr::kNodePorts.publications.empty());
+    static_assert(Mgr::kNodePorts.servers.size() == 1);
+    static_assert(Mgr::kNodePorts.clients.size() == 1);
+
+    CHECK(sm.taskCount() == 5);
+    CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_));
+    CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_port_List_1_0_FIXED_PORT_ID_));
+    CHECK(Mgr::kNodePorts.servers[0] == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
+    CHECK(Mgr::kNodePorts.clients[0] == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
+
+    sub_mgr.subscribeAll(sm, adapters);
+    CHECK(sub_mgr.getSubscriptions().size() == 4);
 }
 
-TEST_CASE("ServiceManager: No tasks in handler")
+TEST_CASE("ServiceManager: initializeServices sets last_tick_ = now + shift")
 {
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers; // empty handler
-    ServiceManager manager(handlers);
+    ServiceManager sm{
+        emplace_task<TestPureTask>(100u, 10u),
+        emplace_task<TestSubTask>(200u, 25u)
+    };
 
-    manager.initializeServices(1000);
-    manager.handleServices();
-    // handleMessage tested with empty handler in previous test case
+    sm.initializeServices(1000u);
+
+    CHECK(sm.getTask<TestPureTask>().getLastTick() == 1010u);
+    CHECK(sm.getTask<TestSubTask>().getLastTick() == 1025u);
+}
+
+TEST_CASE("ServiceManager: handleServices steps tasks once according to interval")
+{
+    const uint32_t now = HAL_GetTick();
+
+    ServiceManager sm{
+        emplace_task<TestPureTask>(0u, 0u),
+        emplace_task<TestSubTask>(100000u, 0u)
+    };
+
+    sm.initializeServices(now);
+    sm.handleServices();
+
+    CHECK(sm.getTask<TestPureTask>().run_count == 1);
+    CHECK(sm.getTask<TestSubTask>().run_count == 0);
+}
+
+TEST_CASE("ServiceManager: handleMessage routes by both transfer_kind and port_id")
+{
+    ServiceManager sm{
+        emplace_task<TestPureTask>(0u, 0u),
+        emplace_task<TestSubTask>(0u, 0u),
+        emplace_task<TestServerTask>(0u, 0u),
+        emplace_task<TestClientTask>(0u, 0u)
+    };
+
+    sm.initializeServices(HAL_GetTick());
+
+    // 1. Message -> only TestSubTask receives it
+    sm.handleMessage(makeTransfer(CyphalTransferKindMessage, uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_));
+
+    // 2. Request on GetInfo -> only TestServerTask receives it (NOT TestClientTask)
+    sm.handleMessage(makeTransfer(CyphalTransferKindRequest, uavcan_node_GetInfo_1_0_FIXED_PORT_ID_));
+
+    // 3. Response on GetInfo -> only TestClientTask receives it (NOT TestServerTask)
+    sm.handleMessage(makeTransfer(CyphalTransferKindResponse, uavcan_node_GetInfo_1_0_FIXED_PORT_ID_));
+
+    // 4. Unrelated port & mismatched transfer kind -> ignored by all
+    sm.handleMessage(makeTransfer(CyphalTransferKindMessage, static_cast<CyphalPortID>(9999)));
+    sm.handleMessage(makeTransfer(CyphalTransferKindRequest, uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_));
+
+    // Drain buffers via handleServices()
+    sm.handleServices();
+
+    CHECK(sm.getTask<TestPureTask>().run_count == 1);
+    CHECK(sm.getTask<TestSubTask>().rx_count == 1);
+    CHECK(sm.getTask<TestSubTask>().last_rx_port == uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_);
+    CHECK(sm.getTask<TestServerTask>().rx_count == 1);
+    CHECK(sm.getTask<TestClientTask>().rx_count == 1);
 }

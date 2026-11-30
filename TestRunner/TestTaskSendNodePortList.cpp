@@ -7,10 +7,8 @@
 #include <memory>
 #include "loopard_adapter.hpp"
 #include "canard_adapter.hpp"
-#include "RegistrationManager.hpp"
 #include "SubscriptionManager.hpp"
 #include "ServiceManager.hpp"
-#include "StaticServiceManager.hpp"
 #include "TaskCheckMemory.hpp"
 #include "TaskBlinkLED.hpp"
 #include "TaskSendHeartBeat.hpp"
@@ -56,19 +54,12 @@ TEST_CASE("TaskSendNodePortList: handleTask publishes NodePortList")
 
     std::tuple<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>> adapters(loopard_cyphal1, loopard_cyphal2);
 
-    // Create a RegistrationManager
-    RegistrationManager registration_manager;
-
-    // Create a TaskSendHeartBeat (as a publisher example) and register it
-    auto heartbeat_task = std::make_shared<TaskSendHeartBeat<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(1000, 0, 0, adapters);
-    registration_manager.add(heartbeat_task);
-
-    // Instantiate the TaskSendNodePortList
-    auto task_sendnodeportlist = std::make_shared<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(&registration_manager, 1000, 0, 0, adapters); // Interval: 1 second, shift: 0, transfer ID: 0
-    registration_manager.add(task_sendnodeportlist);
-
-    // Execute the task
-    task_sendnodeportlist->handleTaskImpl();
+    ServiceManager sm{
+        emplace_task<TaskSendHeartBeat<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(1000u, 0u, static_cast<CyphalTransferID>(0), adapters),
+        emplace_task<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(1000u, 0u, static_cast<CyphalTransferID>(0), adapters)
+    };
+    
+    sm.getTask<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>().handleTaskImpl();
 
     // Check that a NodePortList message was published on both adapters
     REQUIRE(loopard1.buffer.size() == 1);
@@ -116,94 +107,6 @@ TEST_CASE("TaskSendNodePortList: handleTask publishes NodePortList")
     Heap::loopardMemoryDeallocate(transfer2.payload);
 }
 
-TEST_CASE("TaskSendNodePortList: snippet to registration with std::alloc")
-{
-    constexpr CyphalNodeID id1 = 11;
-    constexpr CyphalNodeID id2 = 12;
-
-    Heap::initialize();
-    
-    LoopardAdapter loopard1, loopard2;
-    loopard1.memory_allocate = Heap::loopardMemoryAllocate;
-    loopard1.memory_free = Heap::loopardMemoryDeallocate;
-    loopard2.memory_allocate = Heap::loopardMemoryAllocate;
-    loopard2.memory_free = Heap::loopardMemoryDeallocate;
-    Cyphal<LoopardAdapter> loopard_cyphal1(&loopard1), loopard_cyphal2(&loopard2);
-    loopard_cyphal1.setNodeID(id1);
-    loopard_cyphal2.setNodeID(id2);
-
-    std::tuple<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>> adapters(loopard_cyphal1, loopard_cyphal2);
-
-    RegistrationManager registration_manager;
-    auto task_sendheartbeat = std::make_shared<TaskSendHeartBeat<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(1000, 0, 0, adapters);
-    registration_manager.add(task_sendheartbeat);
-
-    auto task_sendnodeportlist = std::make_shared<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(&registration_manager, 1000, 0, 0, adapters);
-    REQUIRE(task_sendnodeportlist.use_count() == 1);
-
-    registration_manager.add(task_sendnodeportlist);
-    REQUIRE(task_sendnodeportlist.use_count() == 2);
-
-    REQUIRE(registration_manager.containsTask(task_sendnodeportlist));
-
-    registration_manager.remove(task_sendnodeportlist);
-    REQUIRE(!registration_manager.containsTask(task_sendnodeportlist));
-    REQUIRE(task_sendnodeportlist.use_count() == 1);
-
-    registration_manager.remove(task_sendheartbeat);
-}
-
-TEST_CASE("TaskSendNodePortList: snippet to registration with SafeAllocator")
-{
-    constexpr CyphalNodeID id1 = 11;
-    constexpr CyphalNodeID id2 = 12;
-
-    Heap::initialize();
-
-    auto diagnostics = Heap::getDiagnostics();
-    size_t allocated = diagnostics.allocated;
-
-    SafeAllocator<TaskSendHeartBeat<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>, Heap> heartbeatAllocator;
-    SafeAllocator<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>, Heap> taskAllocator;
-
-    LoopardAdapter loopard1, loopard2;
-    loopard1.memory_allocate = Heap::loopardMemoryAllocate;
-    loopard1.memory_free = Heap::loopardMemoryDeallocate;
-    loopard2.memory_allocate = Heap::loopardMemoryAllocate;
-    loopard2.memory_free = Heap::loopardMemoryDeallocate;
-    Cyphal<LoopardAdapter> loopard_cyphal1(&loopard1), loopard_cyphal2(&loopard2);
-    loopard_cyphal1.setNodeID(id1);
-    loopard_cyphal2.setNodeID(id2);
-
-    std::tuple<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>> adapters(loopard_cyphal1, loopard_cyphal2);
-
-    RegistrationManager registration_manager;
-    auto heartbeat_task = alloc_shared_custom<TaskSendHeartBeat<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(
-        heartbeatAllocator, 1000, 0, 0, adapters);
-    registration_manager.add(heartbeat_task);
-
-    auto task_sendnodeportlist = alloc_shared_custom<TaskSendNodePortList<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(
-        taskAllocator, &registration_manager, 1000, 0, 0, adapters);
-    diagnostics = Heap::getDiagnostics();
-    CHECK(diagnostics.allocated > allocated);
-    REQUIRE(task_sendnodeportlist.use_count() == 1);
-
-    registration_manager.add(task_sendnodeportlist);
-    REQUIRE(registration_manager.containsTask(task_sendnodeportlist));
-    REQUIRE(task_sendnodeportlist.use_count() == 2);
-
-    registration_manager.remove(task_sendnodeportlist);
-    REQUIRE(!registration_manager.containsTask(task_sendnodeportlist));
-    REQUIRE(task_sendnodeportlist.use_count() == 1);
-    task_sendnodeportlist.reset();
-
-    registration_manager.remove(heartbeat_task);
-    heartbeat_task.reset();
-
-    diagnostics = Heap::getDiagnostics();
-    CHECK(diagnostics.allocated == allocated);
-}
-
 TEST_CASE("TaskSendNodePortList: main loop snippet")
 {
     constexpr CyphalNodeID cyphal_node_id = 11;
@@ -211,52 +114,29 @@ TEST_CASE("TaskSendNodePortList: main loop snippet")
     Heap::initialize();
     
     LoopardAdapter loopard_adapter;
+    loopard_adapter.memory_allocate = Heap::loopardMemoryAllocate;
+    loopard_adapter.memory_free = Heap::loopardMemoryDeallocate;
     Cyphal<LoopardAdapter> loopard_cyphal(&loopard_adapter);
     loopard_cyphal.setNodeID(cyphal_node_id);
 
     std::tuple<Cyphal<LoopardAdapter>> adapters(loopard_cyphal);
 
-    RegistrationManager registration_manager;
     SubscriptionManager subscription_manager;
-    registration_manager.subscribe(uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_);
-    registration_manager.subscribe(uavcan_node_port_List_1_0_FIXED_PORT_ID_);
-    registration_manager.subscribe(uavcan_diagnostic_Record_1_1_FIXED_PORT_ID_);
-    registration_manager.publish(uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_);
-    registration_manager.publish(uavcan_node_port_List_1_0_FIXED_PORT_ID_);
-    registration_manager.publish(uavcan_diagnostic_Record_1_1_FIXED_PORT_ID_);
 
-    SafeAllocator<TaskSendHeartBeat<Cyphal<LoopardAdapter>>, Heap> alloc_TaskSendHeartBeat;
-    registration_manager.add(alloc_unique_custom<TaskSendHeartBeat<Cyphal<LoopardAdapter>>>(alloc_TaskSendHeartBeat, 1000U, 100U, static_cast<CyphalTransferID>(0), adapters));
+    ServiceManager sm{
+        emplace_task<TaskSendHeartBeat<Cyphal<LoopardAdapter>>>(1000u, 100u, static_cast<CyphalTransferID>(0), adapters),
+        emplace_task<TaskSendNodePortList<Cyphal<LoopardAdapter>>>(10000u, 100u, static_cast<CyphalTransferID>(0), adapters),
+        emplace_task<TaskSubscribeNodePortList<Cyphal<LoopardAdapter>>>(&subscription_manager, 10000u, 100u, adapters),
+        emplace_task<TBlink>(1000u, 100u),
+        emplace_task<TaskCheckMemory>(Heap::getO1Heap(), 100u, 50u)
+    };
 
-    SafeAllocator<TaskSendNodePortList<Cyphal<LoopardAdapter>>, Heap> alloc_TaskSendNodePortList;
-    registration_manager.add(alloc_unique_custom<TaskSendNodePortList<Cyphal<LoopardAdapter>>>(alloc_TaskSendNodePortList, &registration_manager, 10000U, 100U, static_cast<CyphalTransferID>(0), adapters));
-
-    SafeAllocator<TaskSubscribeNodePortList<Cyphal<LoopardAdapter>>, Heap> alloc_TaskSubscribeNodePortList;
-    registration_manager.add(alloc_unique_custom<TaskSubscribeNodePortList<Cyphal<LoopardAdapter>>>(alloc_TaskSubscribeNodePortList, &subscription_manager, 10000U, 100U, adapters));
-
-    SafeAllocator<TBlink, Heap> alloc_TBlink;
-    registration_manager.add(alloc_unique_custom<TBlink>(alloc_TBlink, 1000U, 100U));
-
-    SafeAllocator<TaskCheckMemory, Heap> alloc_TaskCheckMemory;
-    registration_manager.add(alloc_unique_custom<TaskCheckMemory>(alloc_TaskCheckMemory, Heap::getO1Heap(), 100U, 50U));
-
-    auto subscriptions = registration_manager.getSubscriptions();
-    REQUIRE(subscriptions.size() == 3);
-    CHECK(subscriptions.containsIf([](CyphalPortID port_id)
-                                   { return port_id == uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_; }));
-    CHECK(subscriptions.containsIf([](CyphalPortID port_id)
-                                   { return port_id == uavcan_node_port_List_1_0_FIXED_PORT_ID_; }));
-    CHECK(subscriptions.containsIf([](CyphalPortID port_id)
-                                   { return port_id == uavcan_diagnostic_Record_1_1_FIXED_PORT_ID_; }));
-
-    auto publications = registration_manager.getPublications();
-    REQUIRE(publications.size() == 3);
-    CHECK(publications.containsIf([](CyphalPortID port_id)
-                                  { return port_id == uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_; }));
-    CHECK(publications.containsIf([](CyphalPortID port_id)
-                                  { return port_id == uavcan_node_port_List_1_0_FIXED_PORT_ID_; }));
-    CHECK(publications.containsIf([](CyphalPortID port_id)
-                                  { return port_id == uavcan_diagnostic_Record_1_1_FIXED_PORT_ID_; }));
+    using Mgr = decltype(sm);
+    REQUIRE(Mgr::kNodePorts.subscriptions.size() == 1);
+    CHECK(containsPort(Mgr::kNodePorts.subscriptions, uavcan_node_port_List_1_0_FIXED_PORT_ID_));
+    REQUIRE(Mgr::kNodePorts.publications.size() == 2);
+    CHECK(containsPort(Mgr::kNodePorts.publications, uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_));
+    CHECK(containsPort(Mgr::kNodePorts.publications, uavcan_node_port_List_1_0_FIXED_PORT_ID_));
 }
 
 TEST_CASE("TaskSendNodePortList: serialize deserialize Loopard")
@@ -273,22 +153,13 @@ TEST_CASE("TaskSendNodePortList: serialize deserialize Loopard")
 
     std::tuple<Cyphal<LoopardAdapter>> adapters(loopard_cyphal);
 
-    RegistrationManager registration_manager;
-    SubscriptionManager subscription_manager;
-    registration_manager.subscribe(1000);
-    registration_manager.subscribe(1001);
-    registration_manager.subscribe(1002);
-    registration_manager.publish(2000);
-    registration_manager.publish(2001);
-    registration_manager.publish(2002);
-    registration_manager.client(100);
-    registration_manager.client(101);
-    registration_manager.client(102);
-    registration_manager.server(200);
-    registration_manager.server(201);
-    registration_manager.server(202);
+    static constexpr std::array<CyphalPortID, 3> subs{1000, 1001, 1002};
+    static constexpr std::array<CyphalPortID, 3> pubs{2000, 2001, 2002};
+    static constexpr std::array<CyphalPortID, 3> clis{100, 101, 102};
+    static constexpr std::array<CyphalPortID, 3> srvs{200, 201, 202};
 
-    TaskSendNodePortList task = TaskSendNodePortList<Cyphal<LoopardAdapter>>(&registration_manager, 10000, 100, 0, adapters);
+    NodePortView ports{subs, pubs, clis, srvs};
+    TaskSendNodePortList<Cyphal<LoopardAdapter>> task(ports, 10000u, 100u, 0, adapters);
     task.handleTaskImpl();
 
     CyphalTransfer transfer = {};
@@ -416,9 +287,6 @@ class TestPureTask : public Task
 public:
     TestPureTask(uint32_t interval, uint32_t shift) : Task(interval, shift) {}
 
-    void registerTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-
     int run_count = 0;
 
 protected:
@@ -434,9 +302,6 @@ public:
     };
 
     TestSubTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
-
-    void registerTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
 
     int run_count = 0;
     int rx_count = 0;
@@ -465,9 +330,6 @@ public:
 
     TestServerTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
 
-    void registerTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-
     int rx_count = 0;
 
 protected:
@@ -490,9 +352,6 @@ public:
 
     TestClientTask(uint32_t interval, uint32_t shift) : TaskFromBuffer<CyphalBuffer8>(interval, shift) {}
 
-    void registerTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-
     int rx_count = 0;
 
 protected:
@@ -506,7 +365,7 @@ protected:
     }
 };
 
-TEST_CASE("StaticServiceManager: TaskSendNodePortList publishes kNodePorts via LoopardAdapter")
+TEST_CASE("ServiceManager: TaskSendNodePortList publishes kNodePorts via LoopardAdapter")
 {
     constexpr CyphalNodeID cyphal_node_id = 11;
 
@@ -520,7 +379,7 @@ TEST_CASE("StaticServiceManager: TaskSendNodePortList publishes kNodePorts via L
 
     std::tuple<Cyphal<LoopardAdapter>> adapters(loopard_cyphal);
 
-    StaticServiceManager sm{
+    ServiceManager sm{
         emplace_task<TestPureTask>(0u, 0u),
         emplace_task<TestSubTask>(0u, 0u),
         emplace_task<TestServerTask>(0u, 0u),

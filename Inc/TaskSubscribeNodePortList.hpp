@@ -2,7 +2,6 @@
 #define INC_TASKSUBSCRIBENODEPORTLIST_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "SubscriptionManager.hpp"
 #include "Logger.hpp"
 
@@ -17,8 +16,6 @@ public:
     TaskSubscribeNodePortList() = delete;
     TaskSubscribeNodePortList(SubscriptionManager *subscription_manager, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskFromBuffer<CyphalBuffer8>(interval, tick), adapters_(adapters), subscription_manager_(subscription_manager) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 public:
@@ -95,19 +92,7 @@ void TaskSubscribeNodePortList<Adapters...>::handleTaskImpl()
     log(LOG_LEVEL_DEBUG, "TaskSubscribeNodePortList end of handleTaskImpl\r\n");
 }
 
-template <typename... Adapters>
-void TaskSubscribeNodePortList<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->subscribe(subscriptions[0], task);
-}
-
-template <typename... Adapters>
-void TaskSubscribeNodePortList<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unsubscribe(subscriptions[0], task);
-}
-
 static_assert(containsMessageByPortIdCompileTime<uavcan_node_port_List_1_0_FIXED_PORT_ID_>(),
-              "uavcan_node_port_List_1_0_FIXED_PORT_ID_ must be in CYPHAL_RESPONSES");
+              "uavcan_node_port_List_1_0_FIXED_PORT_ID_ must be in CYPHAL_MESSAGES");
 
 #endif /* INC_TASKSUBSCRIBENODEPORTLIST_HPP_ */

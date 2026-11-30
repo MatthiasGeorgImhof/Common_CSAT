@@ -5,26 +5,24 @@
 #include <tuple>
 #include <vector>
 
-#include "TaskSubscribeNodePortList.hpp"
+#include "ServiceManager.hpp"
 #include "SubscriptionManager.hpp"
-#include "RegistrationManager.hpp"
 #include "Task.hpp"
+#include "TaskSubscribeNodePortList.hpp"
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"
 #include "_4111Spyglass.h"
 #include "uavcan/node/port/List_1_0.h"
 #include "uavcan/file/List_0_2.h"
 
-// Mock HAL for testing (if needed)
 #ifdef __x86_64__
-#include "mock_hal.h" // You might need this or a similar mock HAL
+#include "mock_hal.h"
 #endif
 
-// Dummy Adapter (replace with your real adapter)
 class DummyAdapter
 {
 public:
-    DummyAdapter(int id) : id_(id), subscribe_count(0), unsubscribe_count(0) {}
+    DummyAdapter(int id) : id_(id), subscribe_count(0), unsubscribe_count(0), last_port_id(0) {}
 
     int8_t cyphalRxSubscribe(CyphalTransferKind /*transfer_kind*/, CyphalPortID port_id, size_t /*extent*/, CyphalMicrosecond /*timeout*/)
     {
@@ -51,32 +49,30 @@ public:
     CyphalPortID last_port_id;
 };
 
-// Helper function to create a CyphalTransfer message
-std::shared_ptr<CyphalTransfer> createNodePortListTransfer(const std::vector<CyphalPortID> &publishers, const std::vector<CyphalPortID> &subscribers, const std::vector<CyphalPortID> &clients, const std::vector<CyphalPortID> &servers)
+std::shared_ptr<CyphalTransfer> createNodePortListTransfer(const std::vector<CyphalPortID> &publishers,
+                                                           const std::vector<CyphalPortID> &subscribers,
+                                                           const std::vector<CyphalPortID> &clients,
+                                                           const std::vector<CyphalPortID> &servers)
 {
     uavcan_node_port_List_1_0 data = {};
 
-    // Populate publishers
     data.publishers.sparse_list.count = publishers.size();
     for (size_t i = 0; i < publishers.size(); ++i)
     {
         data.publishers.sparse_list.elements[i].value = publishers[i];
     }
 
-    // Populate subscribers
     data.subscribers.sparse_list.count = subscribers.size();
     for (size_t i = 0; i < subscribers.size(); ++i)
     {
         data.subscribers.sparse_list.elements[i].value = subscribers[i];
     }
 
-    // Populate clients mask
     for (const auto& port_id : clients)
     {
         nunavutSetBit(data.clients.mask_bitpacked_, sizeof(data.clients.mask_bitpacked_), port_id, true);
     }
 
-    // Populate servers mask
     for (const auto& port_id : servers)
     {
         nunavutSetBit(data.servers.mask_bitpacked_, sizeof(data.servers.mask_bitpacked_), port_id, true);
@@ -91,114 +87,96 @@ std::shared_ptr<CyphalTransfer> createNodePortListTransfer(const std::vector<Cyp
     CyphalTransfer transfer = {};
     transfer.payload_size = payload_size;
     transfer.payload = new uint8_t[payload_size];
-    memcpy(transfer.payload, payload, payload_size); // Copy the serialized data
+    memcpy(transfer.payload, payload, payload_size);
 
     transfer.metadata.port_id = uavcan_node_port_List_1_0_FIXED_PORT_ID_;
     transfer.metadata.transfer_kind = CyphalTransferKindMessage;
-    transfer.metadata.remote_node_id = 123; // Some dummy node ID
+    transfer.metadata.remote_node_id = 123;
 
     return std::make_shared<CyphalTransfer>(transfer);
 }
 
 TEST_CASE("TaskSubscribeNodePortList: handleTaskImpl subscribes to ports in NodePortList")
 {
-    // Create instances
     SubscriptionManager subscription_manager;
-    RegistrationManager registration_manager;
-    DummyAdapter adapter1(1), adapter2(2); // Replace with your actual adapter
+    DummyAdapter adapter1(1), adapter2(2);
     std::tuple<DummyAdapter &, DummyAdapter &> adapters(adapter1, adapter2);
 
-    // Create the task
-    auto task = std::make_shared<TaskSubscribeNodePortList<DummyAdapter &, DummyAdapter &>>(&subscription_manager, 100, 0, adapters); // Replace with your real adapter types
+    using TSubscribe = TaskSubscribeNodePortList<DummyAdapter &, DummyAdapter &>;
 
-    // Create the Registration manager;
-    registration_manager.add(std::static_pointer_cast<Task>(task));
+    ServiceManager sm{
+        emplace_task<TSubscribe>(&subscription_manager, 100u, 0u, adapters)
+    };
 
-    // Create a NodePortList message with some publisher and subscriber ports
     std::vector<CyphalPortID> publishers = {_4111spyglass_sat_sensor_Magnetometer_0_1_PORT_ID_};
     std::vector<CyphalPortID> subscribers = {_4111spyglass_sat_sensor_GNSS_0_1_PORT_ID_};
-    std::vector<CyphalPortID> clients = {uavcan_node_GetInfo_1_0_FIXED_PORT_ID_}; // Example client port
-    std::vector<CyphalPortID> servers = {}; // Example server port
+    std::vector<CyphalPortID> clients = {uavcan_node_GetInfo_1_0_FIXED_PORT_ID_};
+    std::vector<CyphalPortID> servers = {};
     std::shared_ptr<CyphalTransfer> transfer = createNodePortListTransfer(publishers, subscribers, clients, servers);
 
-    // Push the transfer into the task's buffer
-    task->handleMessage(transfer);
+    // Route transfer through ServiceManager to the task's buffer
+    sm.handleMessage(transfer);
+    sm.getTask<TSubscribe>().handleTaskImpl();
 
-    // Execute the task's handleTaskImpl
-    task->handleTaskImpl();
-
-    // Check registration manager state
-    CHECK(registration_manager.getHandlers().size() == 1);
-
-    // Check adapter calls. The `clients` vector contains uavcan_node_GetInfo_1_0_FIXED_PORT_ID_ which will trigger subscription.
-    CHECK(adapter1.subscribe_count == 3); // Expecting one call for the publisher, subscriber, and client.
-    CHECK(adapter2.subscribe_count == 3); // Expecting one call for the publisher, subscriber, and client.
+    CHECK(adapter1.subscribe_count == 3);
+    CHECK(adapter2.subscribe_count == 3);
     CHECK(adapter1.last_port_id == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
     CHECK(adapter2.last_port_id == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
 
-    // Clean up by unsubscribing (optional, but good practice)
-    registration_manager.remove(std::static_pointer_cast<Task>(task));
-    delete [] reinterpret_cast<uint8_t*>(transfer->payload);
+    delete[] reinterpret_cast<uint8_t*>(transfer->payload);
 }
 
-TEST_CASE("TaskSubscribeNodePortList: registerTask and unregisterTask work correctly")
+TEST_CASE("TaskSubscribeNodePortList: compile-time kNodePorts and subscribeAll work correctly")
 {
     SubscriptionManager subscription_manager;
-    RegistrationManager registration_manager;
     DummyAdapter adapter1(1), adapter2(2);
     std::tuple<DummyAdapter &, DummyAdapter &> adapters(adapter1, adapter2);
 
-    auto task = std::make_shared<TaskSubscribeNodePortList<DummyAdapter &, DummyAdapter &>>(&subscription_manager, 100, 0, adapters);
+    using TSubscribe = TaskSubscribeNodePortList<DummyAdapter &, DummyAdapter &>;
 
-    // Initial state
-    CHECK(registration_manager.getHandlers().size() == 0);
+    ServiceManager sm{
+        emplace_task<TSubscribe>(&subscription_manager, 100u, 0u, adapters)
+    };
 
-    // Register the task
-    task->registerTask(&registration_manager, task);
-    CHECK(registration_manager.getHandlers().size() == 1);
+    static_assert(HasSubscriptions<TSubscribe>);
+    static_assert(decltype(sm)::kNodePorts.subscriptions.size() == 1);
+    CHECK(containsPort(decltype(sm)::kNodePorts.subscriptions, uavcan_node_port_List_1_0_FIXED_PORT_ID_));
 
-    // Unregister the task
-    task->unregisterTask(&registration_manager, task);
-    CHECK(registration_manager.getHandlers().size() == 0);
-}
+    subscription_manager.subscribeAll(sm, adapters);
 
-TEST_CASE("TaskSubscribeNodePortList: handleTaskImpl subscribes to client and server ports in NodePortList") {
-    // Create instances
-    SubscriptionManager subscription_manager;
-    RegistrationManager registration_manager;
-    DummyAdapter adapter1(1), adapter2(2);
-    std::tuple<DummyAdapter &, DummyAdapter &> adapters(adapter1, adapter2);
-
-    // Create the task
-    auto task = std::make_shared<TaskSubscribeNodePortList<DummyAdapter &, DummyAdapter &>>(&subscription_manager, 100, 0, adapters);
-
-    // Add the task to the registration manager
-    registration_manager.add(std::static_pointer_cast<Task>(task));
-
-    // Define client and server ports
-    std::vector<CyphalPortID> publishers = {};
-    std::vector<CyphalPortID> subscribers = {};
-    std::vector<CyphalPortID> clients = {uavcan_node_GetInfo_1_0_FIXED_PORT_ID_}; // GetInfo request
-    std::vector<CyphalPortID> servers = {uavcan_file_List_0_2_FIXED_PORT_ID_};   // File list response, not in list
-    // std::vector<CyphalPortID> servers = {uavcan_file_Read_1_1_FIXED_PORT_ID_};   // File read response, not in list
-
-    // Create a NodePortList message with the defined client and server ports
-    std::shared_ptr<CyphalTransfer> transfer = createNodePortListTransfer(publishers, subscribers, clients, servers);
-
-    // Push the transfer into the task's buffer
-    task->handleMessage(transfer);
-
-    // Execute the task's handleTaskImpl
-    task->handleTaskImpl();
-
-    // Validate that the adapters' subscribe counts are correct
+    CHECK(subscription_manager.getSubscriptions().size() == 1);
     CHECK(adapter1.subscribe_count == 1);
     CHECK(adapter2.subscribe_count == 1);
+    CHECK(adapter1.last_port_id == uavcan_node_port_List_1_0_FIXED_PORT_ID_);
+    CHECK(adapter2.last_port_id == uavcan_node_port_List_1_0_FIXED_PORT_ID_);
+}
 
-    // Validate that the last subscribed port id is correct
+TEST_CASE("TaskSubscribeNodePortList: handleTaskImpl subscribes to client and server ports in NodePortList")
+{
+    SubscriptionManager subscription_manager;
+    DummyAdapter adapter1(1), adapter2(2);
+    std::tuple<DummyAdapter &, DummyAdapter &> adapters(adapter1, adapter2);
+
+    using TSubscribe = TaskSubscribeNodePortList<DummyAdapter &, DummyAdapter &>;
+
+    ServiceManager sm{
+        emplace_task<TSubscribe>(&subscription_manager, 100u, 0u, adapters)
+    };
+
+    std::vector<CyphalPortID> publishers = {};
+    std::vector<CyphalPortID> subscribers = {};
+    std::vector<CyphalPortID> clients = {uavcan_node_GetInfo_1_0_FIXED_PORT_ID_};
+    std::vector<CyphalPortID> servers = {uavcan_file_List_0_2_FIXED_PORT_ID_}; // not in CYPHAL_RESPONSES
+
+    std::shared_ptr<CyphalTransfer> transfer = createNodePortListTransfer(publishers, subscribers, clients, servers);
+
+    sm.handleMessage(transfer);
+    sm.getTask<TSubscribe>().handleTaskImpl();
+
+    CHECK(adapter1.subscribe_count == 1);
+    CHECK(adapter2.subscribe_count == 1);
     CHECK(adapter1.last_port_id == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
     CHECK(adapter2.last_port_id == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_);
 
-    // Remove task
-    registration_manager.remove(std::static_pointer_cast<Task>(task));
+    delete[] reinterpret_cast<uint8_t*>(transfer->payload);
 }

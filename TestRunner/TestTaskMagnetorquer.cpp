@@ -2,7 +2,6 @@
 #include "doctest/doctest.h"
 
 #include "TaskMagnetorquer.hpp"
-#include "RegistrationManager.hpp"
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"
 #include "nunavut_assert.h"
@@ -119,29 +118,6 @@ std::shared_ptr<CyphalTransfer> createPositionSolutionTransfer(uint64_t timestam
     transfer->metadata.remote_node_id = 42;
 
     return transfer;
-}
-
-TEST_CASE("TaskMagnetorquer registers and unregisters correctly")
-{
-    RegistrationManager manager;
-    DummyAdapter adapter(1);
-    std::tuple<DummyAdapter &> adapters(adapter);
-    MagnetorquerSystem::Config config{
-        AttitudeController(0.5f, 0.1f),
-        MagnetorquerDriver({0.5f, 0.5f, 0.5f}),
-        {{&htim16, TIM_CHANNEL_1, 999},
-         {&htim17, TIM_CHANNEL_1, 999},
-         {&htim15, TIM_CHANNEL_1, 999}},
-        {{&GPIOE, GPIO_PIN_1, &GPIOE, GPIO_PIN_2},
-         {&GPIOE, GPIO_PIN_3, &GPIOE, GPIO_PIN_4},
-         {&GPIOE, GPIO_PIN_5, &GPIOE, GPIO_PIN_6}}};
-
-    auto task = std::make_shared<TaskMagnetorquer<DummyAdapter &>>(config, 100, 0, adapters);
-
-    task->registerTask(&manager, task);
-    REQUIRE(manager.containsTask(task));
-    task->unregisterTask(&manager, task);
-    REQUIRE(!manager.containsTask(task));
 }
 
 TEST_CASE("TaskMagnetorquer processes OrientationSolution when q_desired is valid")

@@ -2,7 +2,6 @@
 #include "doctest/doctest.h"
 
 #include "TaskDetumbler.hpp"
-#include "RegistrationManager.hpp"
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"
 #include "nunavut_assert.h"
@@ -101,20 +100,6 @@ std::shared_ptr<CyphalTransfer> createOrientationSolutionTransfer(uint64_t times
         {0.01f, 0.02f, 0.03f},
         {0.0001f, 0.0002f, 0.0003f},
         {0.1f, 0.2f, 0.3f});
-}
-
-TEST_CASE("TaskDetumbler registers and unregisters correctly")
-{
-    RegistrationManager manager;
-    DummyAdapter adapter(1);
-    std::tuple<DummyAdapter &> adapters(adapter);
-    DetumblerSystem::Config detumbler_config{};
-    auto task = std::make_shared<TaskDetumbler<DummyAdapter &>>(detumbler_config, 100, 0, adapters);
-
-    task->registerTask(&manager, task);
-    REQUIRE(manager.containsTask(task));
-    task->unregisterTask(&manager, task);
-    REQUIRE(!manager.containsTask(task));
 }
 
 TEST_CASE("TaskDetumbler processes valid heartbeat transfer")

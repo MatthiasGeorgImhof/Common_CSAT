@@ -7,7 +7,6 @@
 #include <array>
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "ImageBufferConcept.hpp"
 #include "Trigger.hpp"
 #include "Logger.hpp"
@@ -26,16 +25,6 @@ public:
     {
         for (uint32_t i = 0; i < payload_length; i++)
             payload_[i] = static_cast<uint8_t>(i);
-    }
-
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
-    {
-        manager->subscribe(PURE_HANDLER, task);
-    }
-
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
-    {
-        manager->unsubscribe(PURE_HANDLER, task);
     }
 
 protected:

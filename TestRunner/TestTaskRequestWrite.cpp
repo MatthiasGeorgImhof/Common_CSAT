@@ -12,7 +12,6 @@
 #include "Task.hpp"             // Include necessary headers
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp" // Or your specific adapter header
-#include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp"
 
 #include "uavcan/file/Write_1_1.h"
@@ -535,49 +534,4 @@ TEST_CASE("TaskRequestWrite: Handles Write Request Lifecycle with Errors")
     task.handleTaskImpl();
     CHECK(loopard.buffer.size() == 0);
     CHECK(task.buffer_.size() == 0);
-}
-
-TEST_CASE("TaskRequestWrite: Registers and Unregisters correctly")
-{
-    LocalHeap::initialize();
-    
-    // Create adapter
-    CyphalNodeID client_node_id = 11;
-    LoopardAdapter loopard;
-    loopard.memory_allocate = loopardMemoryAllocate;
-    loopard.memory_free = loopardMemoryFree;
-    Cyphal<LoopardAdapter> loopard_cyphal(&loopard);
-    loopard_cyphal.setNodeID(client_node_id);
-
-    std::tuple<Cyphal<LoopardAdapter>> adapters(loopard_cyphal); // Single adapter
-
-    // Mock Buffer and Stream
-    MockBuffer mock_buffer;
-    MockImageInputStream<MockBuffer> mock_stream(mock_buffer, 16);
-
-    // Task parameters
-    CyphalNodeID server_node_id = 42;
-    CyphalTransferID transfer_id = 7;
-    uint32_t tick = 0;
-    uint32_t interval = 1000;
-
-    // Instantiate Registration Manager
-    RegistrationManager registration_manager;
-
-    // Instantiate the TaskRequestWrite
-    using Writer = MockTaskRequestWrite<LocalHeap, MockImageInputStream<MockBuffer>, Cyphal<LoopardAdapter>>;
-    auto task = std::make_shared<Writer>(mock_stream, interval, interval, tick, server_node_id, transfer_id, adapters);
-
-    // Initial state
-    CHECK(registration_manager.getClients().size() == 0);
-
-    // Register the task
-    task->registerTask(&registration_manager, task);
-    CHECK(registration_manager.getClients().size() == 1);
-    CHECK(registration_manager.getClients().containsIf([&](const CyphalPortID &port_id)
-                                                       { return port_id == uavcan_file_Write_1_1_FIXED_PORT_ID_; }));
-
-    // Unregister the task
-    task->unregisterTask(&registration_manager, task);
-    CHECK(registration_manager.getClients().size() == 0);
 }

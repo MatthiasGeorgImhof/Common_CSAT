@@ -9,7 +9,6 @@
 #define INC_TASKPROCESSHEARTBEAT_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "Logger.hpp"
 #include "cyphal_subscriptions.hpp"
 
@@ -26,8 +25,6 @@ public:
     TaskProcessHeartBeat() = delete;
     TaskProcessHeartBeat(uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskProcessHeartBeatBase(interval, tick), adapters_(adapters) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 public:
@@ -38,18 +35,6 @@ public:
 private:
     std::tuple<Adapters...>& adapters_;
 };
-
-template <typename... Adapters>
-void TaskProcessHeartBeat<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->subscribe(subscriptions[0], task);
-}
-
-template <typename... Adapters>
-void TaskProcessHeartBeat<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unsubscribe(subscriptions[0], task);
-}
 
 template <typename... Adapters>
 void TaskProcessHeartBeat<Adapters...>::handleTaskImpl()

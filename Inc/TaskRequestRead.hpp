@@ -2,7 +2,6 @@
 #define __TASKREQUESTREAD_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp"
 #include "FileSource.hpp"
 #include "heapallocation.hpp"
@@ -48,8 +47,6 @@ public:
     {
     }
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
     virtual void update(uint32_t now) override;
@@ -354,18 +351,6 @@ bool TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::request()
     read_state_.state = WAIT_RESPONSE;
 
     return true;
-}
-
-template <typename Heap, FileSourceConcept FileSource, OutputStreamConcept OutputStream, typename... Adapters>
-void TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->client(clients[0], task);
-}
-
-template <typename Heap, FileSourceConcept FileSource, OutputStreamConcept OutputStream, typename... Adapters>
-void TaskRequestRead<Heap, FileSource, OutputStream, Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unclient(clients[0], task);
 }
 
 template <typename Heap, FileSourceConcept FileSource, OutputStreamConcept OutputStream, typename... Adapters>

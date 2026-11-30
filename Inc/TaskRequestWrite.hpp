@@ -2,7 +2,6 @@
 #define __TASKREQUESTWRITE_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp"
 #include "heapallocation.hpp"
 
@@ -66,8 +65,6 @@ public:
     {
     }
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
     virtual void update(uint32_t now) override;
@@ -497,18 +494,6 @@ bool TaskRequestWrite<Heap, InputStream, Adapters...>::request()
     write_state_.timeout = HAL_GetTick() + TIMEOUT_FACTOR * Task::interval_;
     this->transfer_id_ = wrap_transfer_id(this->transfer_id_ + 1);
     return true;
-}
-
-template <typename Heap, InputStreamConcept InputStream, typename... Adapters>
-void TaskRequestWrite<Heap, InputStream, Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->client(clients[0], task);
-}
-
-template <typename Heap, InputStreamConcept InputStream, typename... Adapters>
-void TaskRequestWrite<Heap, InputStream, Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unclient(clients[0], task);
 }
 
 template <typename Heap, InputStreamConcept InputStream, typename... Adapters>

@@ -2,7 +2,6 @@
 #define __TASKRESPONDWRITE_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp"
 
 #include "cyphal_subscriptions.hpp"
@@ -28,16 +27,6 @@ public:
           active_writer_id_(CYPHAL_NODE_ID_UNSET)
     {
         active_path_.fill('\0');
-    }
-
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
-    {
-        manager->server(servers[0], task);
-    }
-
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override
-    {
-        manager->unserver(servers[0], task);
     }
 
     void handleTaskImpl() override

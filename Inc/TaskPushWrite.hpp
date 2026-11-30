@@ -5,7 +5,6 @@
 #include <cstdint>
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp"
 
 #include "cyphal_subscriptions.hpp"
@@ -27,10 +26,7 @@ public:
         : TaskForClient<CyphalBuffer8, Adapters...>(interval, tick, node_id, transfer_id, adapters)
     {}
 
-    virtual void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
-
     virtual void update(uint32_t now) override;
 
 protected:
@@ -130,18 +126,6 @@ bool TaskPushWrite<Adapters...>::respond()
         (void)transfer; // TODO: inspect status/error if needed
     }
     return true;
-}
-
-template <typename... Adapters>
-void TaskPushWrite<Adapters...>::registerTask(RegistrationManager* manager, std::shared_ptr<Task> task)
-{
-    manager->client(clients[0], task);
-}
-
-template <typename... Adapters>
-void TaskPushWrite<Adapters...>::unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task)
-{
-    manager->unclient(clients[0], task);
 }
 
 template <typename... Adapters>

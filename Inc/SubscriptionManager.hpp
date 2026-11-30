@@ -11,7 +11,6 @@
 
 #include "ArrayList.hpp"
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "task_traits.hpp"
 #include "cyphal.hpp"
 #include "cyphal_subscriptions.hpp"
@@ -29,9 +28,6 @@ public:
     SubscriptionManager() = default;
     SubscriptionManager(const SubscriptionManager&) = delete;
     SubscriptionManager& operator=(const SubscriptionManager&) = delete;
-
-    template <typename... Adapters>
-    void subscribeAll(const RegistrationManager& reg, std::tuple<Adapters...>& adapters);
 
     template <typename... Adapters>
     void subscribe(const CyphalSubscription* subscription, std::tuple<Adapters...>& adapters);
@@ -208,14 +204,6 @@ void SubscriptionManager::unsubscribe(const CyphalSubscription* subscription, st
     subscriptions_.removeIf([&](const CyphalSubscription* s) {
         return s->transfer_kind == subscription->transfer_kind && s->port_id == subscription->port_id;
     });
-}
-
-template <typename... Adapters>
-void SubscriptionManager::subscribeAll(const RegistrationManager& reg, std::tuple<Adapters...>& adapters)
-{
-    subscribe<MessageTag>(reg.getSubscriptions(), adapters);
-    subscribe<RequestTag>(reg.getServers(), adapters);
-    subscribe<ResponseTag>(reg.getClients(), adapters);
 }
 
 template <typename... Tasks, typename... Adapters>

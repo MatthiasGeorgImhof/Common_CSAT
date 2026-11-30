@@ -4,26 +4,10 @@
 #include "TaskSyntheticImageGenerator.hpp"
 #include "TrivialImageBuffer.hpp"
 #include "InputOutputStream.hpp"
-#include "RegistrationManager.hpp"
 #include "Trigger.hpp"
 #include "Logger.hpp"
 
 #include "mock_hal.h"
-
-
-// Stub RegistrationManager methods
-void RegistrationManager::subscribe(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::subscribe(const CyphalPortID) {}
-void RegistrationManager::unsubscribe(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::publish(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::publish(const CyphalPortID) {}
-void RegistrationManager::unpublish(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::client(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::client(const CyphalPortID) {}
-void RegistrationManager::unclient(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::server(const CyphalPortID, std::shared_ptr<Task>) {}
-void RegistrationManager::server(const CyphalPortID) {}
-void RegistrationManager::unserver(const CyphalPortID, std::shared_ptr<Task>) {}
 
 using Buffer = TrivialImageBuffer<8192>;
 

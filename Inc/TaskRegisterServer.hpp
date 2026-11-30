@@ -5,7 +5,6 @@
 #include <array>
 #include <memory>
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "BlobStore.hpp"
 
 #include "cyphal_subscriptions.hpp"
@@ -30,8 +29,6 @@ public:
           accessor_(accessor),
           named_store_(store) {}
 
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
     void handleTaskImpl() override;
 
 private:
@@ -125,18 +122,6 @@ void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::handleTaskI
     uavcan_register_Access_Response_1_0 response_data{};
     processRequest(request_data, response_data);
     answerRequest(response_data, transfer);
-}
-
-template <typename Accessor, typename Dictionary, size_t MapSize, typename... Adapters>
-void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::registerTask(
-    RegistrationManager* manager, std::shared_ptr<Task> task) {
-    manager->server(servers[0], task);
-}
-
-template <typename Accessor, typename Dictionary, size_t MapSize, typename... Adapters>
-void TaskRegisterServer<Accessor, Dictionary, MapSize, Adapters...>::unregisterTask(
-    RegistrationManager* manager, std::shared_ptr<Task> task) {
-    manager->unserver(servers[0], task);
 }
 
 static_assert(containsResponseByPortIdCompileTime<uavcan_register_Access_1_0_FIXED_PORT_ID_>(),

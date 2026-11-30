@@ -6,7 +6,6 @@
 #include "HeapAllocation.hpp"
 #include "o1heap.h"
 #include "ProcessRxQueue.hpp"
-#include "RegistrationManager.hpp"
 #include "SubscriptionManager.hpp"
 #include "ServiceManager.hpp"
 #include "TxQueueDrainer.hpp"
@@ -48,27 +47,29 @@ void checkPayloads(const char* payload1, const char* payload2, size_t size)
 // ------------------------------------------------------------
 constexpr CyphalPortID CYPHALPORT = 129;
 
+template <CyphalPortID PortID = 123>
 class MockTask : public Task
 {
 public:
+    static constexpr auto subscriptions = std::to_array<CyphalPortID>({
+        PortID
+    });
+
     MockTask(uint32_t interval, uint32_t tick, const CyphalTransfer& transfer)
         : Task(interval, tick), transfer_(transfer) {}
 
     void handleMessage(std::shared_ptr<CyphalTransfer> transfer) override {
+        ++rx_count;
         checkTransfers(transfer_, *transfer);
     }
 
     void handleTaskImpl() override {}
 
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->subscribe(CYPHALPORT, task);
-    }
-
-    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-
     CyphalTransfer transfer_;
+    int rx_count = 0;
 };
 
+template <CyphalPortID PortID = CYPHALPORT>
 class MockTaskFromBuffer : public TaskFromBuffer<CyphalBuffer32>
 {
 public:
@@ -76,21 +77,18 @@ public:
         : TaskFromBuffer(interval, tick), transfer_(transfer) {}
 
     void handleTaskImpl() override {
-        // fprintf(stderr, "MockTaskFromBuffer::handleTaskImpl called\n");
         auto t = buffer_.pop();
         CHECK(t.use_count() == 1);
         checkTransfers(transfer_, *t);
     }
 
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->subscribe(CYPHALPORT, task);
-    }
-
-    void unregisterTask(RegistrationManager*, std::shared_ptr<Task>) override {}
-
-    const CyphalBuffer32& getBuffer() const { return buffer_; } 
+    const CyphalBuffer32& getBuffer() const { return buffer_; }
 
     CyphalTransfer transfer_;
+
+    static constexpr auto subscriptions = std::to_array<CyphalPortID>({
+        PortID
+    });
 };
 
 // // ------------------------------------------------------------
@@ -116,18 +114,23 @@ TEST_CASE("processTransfer no forwarding")
     transfer.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task = std::make_shared<MockTask>(10, 0, transfer);
-    handlers.push(TaskHandler{123, task});
+    constexpr CyphalPortID port_id = uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_;
+    transfer.metadata.port_id = port_id;
 
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<port_id>>(10u, 0u, transfer),
+    };
+
+    SubscriptionManager subscription_manager;
+    subscription_manager.subscribeAll(service_manager, adapters);
 
     LoopManager<Heap> loop_manager;
 
     bool result = loop_manager.processTransfer(transfer, &service_manager, node_id, adapters);
 
     CHECK(result == true);
-    CHECK(task.use_count() == 2);
+    CHECK(subscription_manager.getSubscriptions().size() == 1);
+    CHECK(service_manager.getTask<MockTask<port_id>>().rx_count == 1);
 }
 
 TEST_CASE("processTransfer with LoopardAdapter")
@@ -154,16 +157,14 @@ TEST_CASE("processTransfer with LoopardAdapter")
     transfer.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task = std::make_shared<MockTask>(10, 0, transfer);
-    handlers.push(TaskHandler{123, task});
-
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<123>>(10u, 0u, transfer) // or MockTask<port_id>
+    };
 
     LoopManager<Heap> loop_manager;
 
     bool result = loop_manager.processTransfer(transfer, &service_manager, node_id, adapters);
-
+    CHECK(service_manager.getTask<MockTask<123>>().rx_count == 1);
     CHECK(result == true);
     CHECK(adapter.buffer.size() == 1);
 
@@ -212,16 +213,14 @@ TEST_CASE("processTransfer with LoopardAdapter and CanardAdapter")
     transfer.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task = std::make_shared<MockTask>(10, 0, transfer);
-    handlers.push(TaskHandler{123, task});
-
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<123>>(10u, 0u, transfer) // or MockTask<port_id>
+    };
 
     LoopManager<Heap> loop_manager;
 
     bool result = loop_manager.processTransfer(transfer, &service_manager, node_id, adapters);
-
+    CHECK(service_manager.getTask<MockTask<123>>().rx_count == 1);
     CHECK(result == true);
     CHECK(loopard_adapter.buffer.size() == 1);
     CHECK(canard_adapter.que.size > 0);
@@ -282,11 +281,9 @@ TEST_CASE("BufTxQueueDrainer with CanardAdapter and MockTask")
     transfer.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task = std::make_shared<MockTask>(10, 0, transfer);
-    handlers.push(TaskHandler{port_id, task});
-    ServiceManager service_manager(handlers);
-
+    ServiceManager service_manager{
+        emplace_task<MockTask<123>>(10u, 0u, transfer) // or MockTask<port_id>
+    };
 
     CHECK(cyphal.cyphalTxPush(0, &transfer.metadata, transfer.payload_size, transfer.payload) == 1);
 
@@ -300,7 +297,7 @@ TEST_CASE("BufTxQueueDrainer with CanardAdapter and MockTask")
 
     LoopManager<Heap> loop_manager;
     loop_manager.ProcessRxQueue(&cyphal, &service_manager, adapters, can_rx_buffer);
-
+    CHECK(service_manager.getTask<MockTask<123>>().rx_count == 0); // handleMessage not called
     CHECK(can_rx_buffer.size() == 0);
     diagnostics = Heap::getDiagnostics();
     CHECK(allocated_mem == diagnostics.allocated);
@@ -348,13 +345,10 @@ TEST_CASE("BufTxQueueDrainer multiple frames")
     transfer2.payload = Heap::heapAllocate(nullptr, sizeof(payload2));
     memcpy(transfer2.payload, payload2, sizeof(payload2));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task1 = std::make_shared<MockTask>(10, 0, transfer1);
-    handlers.push(TaskHandler{port_id, task1});
-    auto task2 = std::make_shared<MockTask>(10, 0, transfer2);
-    handlers.push(TaskHandler{port_id, task2});
-
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<123>>(10u, 0u, transfer1), // or MockTask<port_id>
+        emplace_task<MockTask<123>>(10u, 0u, transfer2), // or MockTask<port_id>
+    };
 
     CHECK(cyphal.cyphalTxPush(0, &transfer1.metadata, transfer1.payload_size, transfer1.payload) == 1);
     CHECK(cyphal.cyphalTxPush(0, &transfer2.metadata, transfer2.payload_size, transfer2.payload) == 1);
@@ -369,7 +363,8 @@ TEST_CASE("BufTxQueueDrainer multiple frames")
 
     LoopManager<Heap> loop_manager;
     loop_manager.ProcessRxQueue(&cyphal, &service_manager, adapters, can_rx_buffer);
-
+    CHECK(service_manager.getTask<0>().rx_count == 0); // handleMessage not called
+    CHECK(service_manager.getTask<1>().rx_count == 0); 
     CHECK(can_rx_buffer.size() == 0);
     diagnostics = Heap::getDiagnostics();
     CHECK(allocated_mem == diagnostics.allocated);
@@ -406,10 +401,9 @@ TEST_CASE("ProcessRxQueue with CanardAdapter and MockTask")
     transfer.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task = std::make_shared<MockTask>(10, 0, transfer);
-    handlers.push(TaskHandler{port_id, task});
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<123>>(10u, 0u, transfer) // or MockTask<port_id>
+    };
 
     CircularBuffer<DataFrame, 4> serial_rx_buffer;
 
@@ -432,7 +426,7 @@ TEST_CASE("ProcessRxQueue with CanardAdapter and MockTask")
 
     LoopManager<Heap> loop_manager;
     loop_manager.ProcessRxQueue(&cyphal, &service_manager, adapters, serial_rx_buffer);
-
+    CHECK(service_manager.getTask<MockTask<123>>().rx_count == 1);
     CHECK(serial_rx_buffer.size() == 0);
 }
 
@@ -468,10 +462,9 @@ TEST_CASE("ProcessRxQueue with SerardAdapter and MockTask")
     transfer.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task = std::make_shared<MockTask>(10, 0, transfer);
-    handlers.push(TaskHandler{port_id, task});
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<123>>(10u, 0u, transfer) // or MockTask<port_id>
+    };
 
     CircularBuffer<CanardSerialFrame, 4> serial_rx_buffer;
 
@@ -493,13 +486,14 @@ TEST_CASE("ProcessRxQueue with SerardAdapter and MockTask")
 
     LoopManager<Heap> loop_manager;
     loop_manager.ProcessRxQueue(&cyphal, &service_manager, adapters, serial_rx_buffer);
+    CHECK(service_manager.getTask<MockTask<123>>().rx_count == 1);
 
     CHECK(serial_rx_buffer.size() == 0);
 }
 
 TEST_CASE("ProcessRxQueue multiple frames with Serard")
 {
-    constexpr CyphalPortID port_id = 123;
+    constexpr CyphalPortID port_id = uavcan_node_Heartbeat_1_0_FIXED_PORT_ID_;
     constexpr CyphalNodeID node_id = 11;
     constexpr uint8_t SERIAL_MTU = 16;
     using CanardSerialFrame = HeaderFrame<SERIAL_MTU>;
@@ -541,14 +535,11 @@ TEST_CASE("ProcessRxQueue multiple frames with Serard")
     transfer2.payload = Heap::heapAllocate(nullptr, sizeof(payload2));
     memcpy(transfer2.payload, payload2, sizeof(payload2));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task1 = std::make_shared<MockTask>(10, 0, transfer1);
-    handlers.push(TaskHandler{port_id, task1});
-    auto task2 = std::make_shared<MockTask>(10, 0, transfer2);
-    handlers.push(TaskHandler{port_id, task2});
-
-    ServiceManager service_manager(handlers);
-
+    ServiceManager service_manager{
+        emplace_task<MockTask<port_id>>(10u, 0u, transfer1), // or MockTask<port_id>
+        emplace_task<MockTask<port_id>>(10u, 0u, transfer2), // or MockTask<port_id>
+    };
+    
     CircularBuffer<CanardSerialFrame, 4> serial_rx_buffer;
 
     CHECK(cyphal.cyphalTxPush(0, &transfer1.metadata, transfer1.payload_size, transfer1.payload) == 1);
@@ -559,6 +550,8 @@ TEST_CASE("ProcessRxQueue multiple frames with Serard")
 
     LoopManager<Heap> loop_manager;
     loop_manager.ProcessRxQueue(&cyphal, &service_manager, adapters, serial_rx_buffer);
+    CHECK(service_manager.getTask<0>().rx_count == 0);
+    CHECK(service_manager.getTask<1>().rx_count == 0);
 
     CHECK(serial_rx_buffer.size() == 0);
     diagnostics = Heap::getDiagnostics();
@@ -596,15 +589,15 @@ TEST_CASE("LoopProcessRxQueue with LoopardAdapter and MockTask")
     transfer.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task = std::make_shared<MockTask>(10, 0, transfer);
-    handlers.push(TaskHandler{port_id, task});
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<123>>(10u, 0u, transfer), // or MockTask<port_id>
+    };
 
     adapter.buffer.push(transfer);
 
     LoopManager<Heap> loop_manager;
     loop_manager.LoopProcessRxQueue(&cyphal, &service_manager, adapters);
+    CHECK(service_manager.getTask<MockTask<123>>().rx_count == 1);
 
     CHECK(adapter.buffer.size() == 0);
     diagnostics = Heap::getDiagnostics();
@@ -656,19 +649,18 @@ TEST_CASE("LoopProcessRxQueue multiple frames with LoopardAdapter")
     transfer2.payload = Heap::heapAllocate(nullptr, sizeof(payload2));
     memcpy(transfer2.payload, payload2, sizeof(payload2));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task1 = std::make_shared<MockTask>(0, 0, transfer1);
-    handlers.push(TaskHandler{port_id1, task1});
-    auto task2 = std::make_shared<MockTask>(0, 0, transfer2);
-    handlers.push(TaskHandler{port_id2, task2});
-
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<port_id1>>(10u, 0u, transfer1), // or MockTask<port_id>
+        emplace_task<MockTask<port_id2>>(10u, 0u, transfer2), // or MockTask<port_id>
+    };
 
     adapter.buffer.push(transfer1);
     adapter.buffer.push(transfer2);
 
     LoopManager<Heap> loop_manager;
     loop_manager.LoopProcessRxQueue(&cyphal, &service_manager, adapters);
+    CHECK(service_manager.getTask<0>().rx_count == 1);
+    CHECK(service_manager.getTask<1>().rx_count == 1);
 
     CHECK(adapter.buffer.size() == 0);
     diagnostics = Heap::getDiagnostics();
@@ -703,12 +695,10 @@ TEST_CASE("Full Loop Test with LoopardAdapter and MockTask")
     transfer.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task1 = std::make_shared<MockTask>(10, 0, transfer);
-    auto task2 = std::make_shared<MockTask>(10, 0, transfer);
-    handlers.push(TaskHandler{port_id, task1});
-    handlers.push(TaskHandler{port_id, task2});
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTask<123>>(10u, 0u, transfer), // or MockTask<port_id>
+        emplace_task<MockTask<123>>(10u, 0u, transfer), // or MockTask<port_id>
+    };
 
     auto diagnostics = Heap::getDiagnostics();
     size_t allocated_mem = diagnostics.allocated;
@@ -727,6 +717,8 @@ TEST_CASE("Full Loop Test with LoopardAdapter and MockTask")
         adapter.buffer.push(transfer);
 
         loop_manager.LoopProcessRxQueue(&cyphal, &service_manager, adapters);
+        CHECK(service_manager.getTask<0>().rx_count == i+1);
+        CHECK(service_manager.getTask<1>().rx_count == i+1);
 
         diagnostics = Heap::getDiagnostics();
         CHECK(diagnostics.allocated == 64);
@@ -764,10 +756,10 @@ TEST_CASE("Full Loop Test with LoopardAdapter and MockTaskFromBuffer")
     transfer2.payload = Heap::heapAllocate(nullptr, sizeof(payload));
     memcpy(transfer2.payload, payload, sizeof(payload));
 
-    ArrayList<TaskHandler, RegistrationManager::NUM_TASK_HANDLERS> handlers;
-    auto task1 = std::make_shared<MockTaskFromBuffer>(10, 0, transfer2);
-    handlers.push(TaskHandler{port_id, task1});
-    ServiceManager service_manager(handlers);
+    ServiceManager service_manager{
+        emplace_task<MockTaskFromBuffer<port_id>>(10u, 0u, transfer2),
+    };
+    auto& task1 = service_manager.getTask<MockTaskFromBuffer<port_id>>();
 
     LoopManager<Heap> loop_manager;
 
@@ -800,8 +792,8 @@ TEST_CASE("Full Loop Test with LoopardAdapter and MockTaskFromBuffer")
     for (int i = 0; i < NUM_ITERATIONS; ++i)
     {
         // fprintf(stderr, "---- HandleTask iteration %d ----\n", i);
-        task1->handleTaskImpl();
-        CHECK(task1->getBuffer().size() == NUM_ITERATIONS - i - 1);
+        task1.handleTaskImpl();
+        CHECK(task1.getBuffer().size() == NUM_ITERATIONS - i - 1);
 
         diagnostics = Heap::getDiagnostics();
         CHECK(allocated_mem - diagnostics.allocated == 192);

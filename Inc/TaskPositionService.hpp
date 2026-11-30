@@ -7,7 +7,6 @@
 #include <array>
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "Logger.hpp"
 #include "au.hpp"
 #include "PositionService.hpp"
@@ -25,8 +24,6 @@ public:
     TaskPositionService() = delete;
     TaskPositionService(Tracker &tracker, uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskWithPublication<Adapters...>(interval, tick, transfer_id, adapters), tracker_(tracker) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 public:
@@ -67,18 +64,6 @@ void TaskPositionService<Tracker, Adapters...>::handleTaskImpl()
     TaskPositionService<Tracker, Adapters...>::publish(PAYLOAD_SIZE, payload, &data,
                                                        reinterpret_cast<int8_t (*)(const void *const, uint8_t *const, size_t *const)>(_4111spyglass_sat_solution_PositionSolution_0_1_serialize_),
                                                        publications[0]);
-}
-
-template <typename Tracker, typename... Adapters>
-void TaskPositionService<Tracker, Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->publish(publications[0], task);
-}
-
-template <typename Tracker, typename... Adapters>
-void TaskPositionService<Tracker, Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unpublish(publications[0], task);
 }
 
 static_assert(containsMessageByPortIdCompileTime<_4111spyglass_sat_solution_PositionSolution_0_1_PORT_ID_>(),

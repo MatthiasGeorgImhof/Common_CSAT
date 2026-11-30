@@ -9,7 +9,6 @@
 #include "Task.hpp"
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"
-#include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp"
 #include "heapallocation.hpp"
 

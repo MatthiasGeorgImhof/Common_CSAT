@@ -3,7 +3,6 @@
 #include "Task.hpp"
 #include "TaskRegisterServer.hpp"
 #include "BlobStore.hpp"
-#include "RegistrationManager.hpp"
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"
 #include "cyphal_adapter_api.hpp"

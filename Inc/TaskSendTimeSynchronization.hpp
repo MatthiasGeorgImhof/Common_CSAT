@@ -2,7 +2,6 @@
 #define INC_TASKSENDTIMESYNCHRONIZATION_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "TimeUtils.hpp"
 
 #ifdef __arm__
@@ -22,8 +21,6 @@ public:
     TaskSendTimeSynchronization() = delete;
     TaskSendTimeSynchronization(RTC_HandleTypeDef *hrtc, uint32_t interval, uint32_t tick, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskWithPublication<Adapters...>(interval, tick, transfer_id, adapters), hrtc_(hrtc), previous_microseconds_(0) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
     virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {}
 
@@ -55,18 +52,6 @@ void TaskSendTimeSynchronization<Adapters...>::handleTaskImpl()
                                               publishers[0]);
     std::chrono::milliseconds milliseconds = TimeUtils::from_rtc(rtc, hrtc_->Init.SynchPrediv);
     previous_microseconds_ = 1000U * static_cast<uint64_t>(milliseconds.count());
-}
-
-template <typename... Adapters>
-void TaskSendTimeSynchronization<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->publish(publishers[0], task);
-}
-
-template <typename... Adapters>
-void TaskSendTimeSynchronization<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unpublish(publishers[0], task);
 }
 
 #endif /* INC_TASKSENDTIMESYNCHRONIZATION_HPP_ */

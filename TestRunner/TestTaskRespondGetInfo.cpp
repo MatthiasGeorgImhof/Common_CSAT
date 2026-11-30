@@ -13,7 +13,6 @@
 #include "Task.hpp"               // Include necessary headers
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"   // Or your specific adapter header
-#include "RegistrationManager.hpp"
 #include "ServiceManager.hpp" // Include ServiceManager header if needed
 
 #include "uavcan/node/GetInfo_1_0.h"
@@ -123,42 +122,5 @@ TEST_CASE("TaskRespondGetInfo: Handles GetInfo request and publishes response")
     CHECK(std::strncmp(reinterpret_cast<const char*>(received_response2.name.elements), name, received_response2.name.count) == 0);  //Use strncmp
 
     loopardMemoryFree(response2.payload); // Clean up the payload
-}
-
-TEST_CASE("TaskRespondGetInfo: registers and unregisters correctly")
-{
-    // Create instances
-    RegistrationManager registration_manager;
-
-    // Create adapters
-    LoopardAdapter loopard1, loopard2;
-    loopard1.memory_allocate = loopardMemoryAllocate;
-    loopard1.memory_free = loopardMemoryFree;
-    loopard2.memory_allocate = loopardMemoryAllocate;
-    loopard2.memory_free = loopardMemoryFree;
-    Cyphal<LoopardAdapter> loopard_cyphal1(&loopard1), loopard_cyphal2(&loopard2);
-    loopard_cyphal1.setNodeID(11);
-    loopard_cyphal2.setNodeID(12);
-    std::tuple<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>> adapters(loopard_cyphal1, loopard_cyphal2);
-
-    // Setup unique_id and name
-    uint8_t unique_id[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
-    char name[50] = "Test Node";
-
-    // Create a TaskSendHeartBeat object with shared_ptr
-    auto task_sendheartbeat = std::make_shared<TaskRespondGetInfo<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>>>(unique_id, name, 1000, 0, adapters);
-
-    // Initial state
-    CHECK(registration_manager.getSubscriptions().size() == 0);
-
-    // Register the task
-    task_sendheartbeat->registerTask(&registration_manager, task_sendheartbeat);
-    CHECK(registration_manager.getServers().size() == 1);
-    CHECK(registration_manager.getServers().containsIf([&](const CyphalPortID& port_id) {
-        return port_id == uavcan_node_GetInfo_1_0_FIXED_PORT_ID_;
-    }));
-    // Unregister the task
-    task_sendheartbeat->unregisterTask(&registration_manager, task_sendheartbeat);
-    CHECK(registration_manager.getSubscriptions().size() == 0); // Subscription removed
 }
 

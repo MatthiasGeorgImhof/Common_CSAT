@@ -2,7 +2,6 @@
 #define INC_TASKREQUESTGETINFO_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "Logger.hpp"
 
 #include "cyphal_subscriptions.hpp"
@@ -17,8 +16,6 @@ public:
     TaskRequestGetInfo() = delete;
     TaskRequestGetInfo(uint32_t interval, uint32_t tick, CyphalNodeID node_id, CyphalTransferID transfer_id, std::tuple<Adapters...> &adapters) : TaskForClient<CyphalBuffer8, Adapters...>(interval, tick, node_id, transfer_id, adapters) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 public:
@@ -75,18 +72,6 @@ void TaskRequestGetInfo<Adapters...>::handleTaskImpl()
 
         log(LOG_LEVEL_DEBUG, "TaskRequestGetInfo: received response from %4d\r\n", transfer->metadata.remote_node_id);
     }
-}
-
-template <typename... Adapters>
-void TaskRequestGetInfo<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->client(clients[0], task);
-}
-
-template <typename... Adapters>
-void TaskRequestGetInfo<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unclient(clients[0], task);
 }
 
 static_assert(containsRequestByPortIdCompileTime<uavcan_node_GetInfo_1_0_FIXED_PORT_ID_>(),

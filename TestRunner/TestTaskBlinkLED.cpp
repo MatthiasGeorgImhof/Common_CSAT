@@ -2,7 +2,7 @@
 #include "doctest.h"
 #include "mock_hal.h"
 #include "TaskBlinkLED.hpp"
-#include "RegistrationManager.hpp"
+#include "ServiceManager.hpp"
 #include <memory>
 
 static constexpr uint32_t GPIOC_BASE = static_cast<uint32_t>(0xDEADBEEF); // value irrelevant for mock 
@@ -12,36 +12,21 @@ GPIO_TypeDef GPIOx;
 using LEDPin  = GpioPin<GPIOC_BASE, GPIO_PIN_5>;
 using TBlink = TaskBlinkLED<LEDPin>;
     
-TEST_CASE("TaskBlinkLED::registerTask adds task to RegistrationManager") {
-    // Create instances of TaskBlinkLED and RegistrationManager
+TEST_CASE("ServiceManager contains TBlink with expected configuration")
+{
     uint32_t interval = 100;
     uint32_t tick = 0;
-    auto task = std::make_shared<TBlink>(interval, tick);
-    RegistrationManager manager;
 
-    // Call registerTask
-    task->registerTask(&manager, task);
+    ServiceManager service_manager{
+        emplace_task<TBlink>(interval, tick)
+    };
 
-    // Verify that the task is added to the RegistrationManager
-    CHECK(manager.containsTask(task));
-}
+    static_assert(decltype(service_manager)::hasTask<TBlink>());
 
-TEST_CASE("TaskBlinkLED::unregisterTask removes task from RegistrationManager") {
-    // Create instances of TaskBlinkLED and RegistrationManager
-    uint32_t interval = 100;
-    uint32_t tick = 0;
-    auto task = std::make_shared<TBlink>(interval, tick);
-    RegistrationManager manager;
-
-    // First, add the task to the RegistrationManager
-    manager.add(task);
-    CHECK(manager.containsTask(task));
-
-    // Then, call unregisterTask
-    task->unregisterTask(&manager, task);
-
-    // Verify that the task is removed from the RegistrationManager
-    CHECK(!manager.containsTask(task));
+    CHECK(service_manager.taskCount() == 1);
+    CHECK(service_manager.hasTask<TBlink>());
+    CHECK(service_manager.getTask<TBlink>().getInterval() == interval);
+    CHECK(service_manager.getTask<TBlink>().getShift() == tick);
 }
 
 TEST_CASE("TaskBlinkLED::handleTaskImpl toggles GPIO Pin") {

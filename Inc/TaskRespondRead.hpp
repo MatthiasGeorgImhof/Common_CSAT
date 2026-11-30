@@ -2,7 +2,6 @@
 #define __TASKRESPONDREAD_HPP_
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "InputOutputStream.hpp" // For NAME_LENGTH, Error, etc.
 #include "FileAccess.hpp"
 
@@ -20,8 +19,6 @@ public:
     TaskRespondRead(Accessor& accessor, uint32_t interval, uint32_t tick, std::tuple<Adapters...> &adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), accessor_(accessor) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 protected:
@@ -92,18 +89,6 @@ bool TaskRespondRead<Heap, Accessor, Adapters...>::respond()
         request_data.path.path.elements, static_cast<unsigned int>(request_data.offset), static_cast<unsigned int>(response_data.data.value.count));
 
     return true;
-}
-
-template <typename Heap, FileAccessConcept Accessor, typename... Adapters>
-void TaskRespondRead<Heap, Accessor, Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->server(servers[0], task);
-}
-
-template <typename Heap, FileAccessConcept Accessor, typename... Adapters>
-void TaskRespondRead<Heap, Accessor, Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unserver(servers[0], task);
 }
 
 static_assert(containsResponseByPortIdCompileTime<uavcan_file_Read_1_1_FIXED_PORT_ID_>(),

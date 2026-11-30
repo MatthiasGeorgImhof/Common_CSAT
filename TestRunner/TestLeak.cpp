@@ -23,7 +23,6 @@
 #include <CircularBuffer.hpp>
 #include <ArrayList.hpp>
 #include "HeapAllocation.hpp"
-#include "RegistrationManager.hpp"
 #include "SubscriptionManager.hpp"
 #include "ServiceManager.hpp"
 #include "ProcessRxQueue.hpp"
@@ -60,13 +59,6 @@ LoopardAdapter loopard_adapter;
 
 constexpr CyphalNodeID cyphal_node_id = CYPHAL_NODE_ID;
 
-template <typename T, typename... Args>
-static void register_task_with_heap(RegistrationManager &rm, Args &&...args)
-{
-    static SafeAllocator<T, LocalHeap> alloc;
-    rm.add(alloc_unique_custom<T, LocalHeap>(alloc, std::forward<Args>(args)...));
-}
-
 TEST_CASE("Downstream Leak")
 {
     LocalHeap::initialize();
@@ -83,21 +75,20 @@ TEST_CASE("Downstream Leak")
     std::tuple<Cyphal<CanardAdapter>> canard_adapters = {canard_cyphal};
     std::tuple<> empty_adapters = {};
 
-    RegistrationManager registration_manager;
-    SubscriptionManager subscription_manager;
-
     LoopManager<LocalHeap> loop_manager;
     O1HeapInstance *o1heap = LocalHeap::getO1Heap();
 
     using TPHeart = TaskProcessHeartBeat<CanardCyphal>;
-    register_task_with_heap<TPHeart>(registration_manager, 500U, 100U, canard_adapters);
-
     using TCheckMem = TaskCheckMemory;
-    register_task_with_heap<TCheckMem>(registration_manager, o1heap, 500U, 100U);
 
-    subscription_manager.subscribeAll(registration_manager, canard_adapters);
+    ServiceManager service_manager{
+        emplace_task<TPHeart>(500U, 100U, canard_adapters),
+        emplace_task<TCheckMem>(o1heap, 500U, 100U),
+    };
 
-    ServiceManager service_manager(registration_manager.getHandlers());
+    SubscriptionManager subscription_manager;
+    subscription_manager.subscribeAll(service_manager, canard_adapters);
+
     service_manager.initializeServices(0);
     HAL_SetTick(1000);
 

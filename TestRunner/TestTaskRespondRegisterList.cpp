@@ -14,7 +14,6 @@
 #include "Task.hpp"
 #include "cyphal.hpp"
 #include "loopard_adapter.hpp"
-#include "RegistrationManager.hpp"
 #include "ServiceManager.hpp"
 
 #include "uavcan/_register/List_1_0.h"
@@ -215,37 +214,4 @@ TEST_CASE("TaskRespondRegisterList: loops over indices until empty name and matc
     CyphalTransfer oob_resp2 = loopard2.buffer.pop();
     CHECK(decodeListResponse(oob_resp1).empty());
     CHECK(decodeListResponse(oob_resp2).empty());
-}
-
-TEST_CASE("TaskRespondRegisterList: registers and unregisters correctly")
-{
-    RegistrationManager registration_manager;
-
-    LoopardAdapter loopard1, loopard2;
-    loopard1.memory_allocate = loopardMemoryAllocate;
-    loopard1.memory_free     = loopardMemoryFree;
-    loopard2.memory_allocate = loopardMemoryAllocate;
-    loopard2.memory_free     = loopardMemoryFree;
-
-    Cyphal<LoopardAdapter> loopard_cyphal1(&loopard1), loopard_cyphal2(&loopard2);
-    loopard_cyphal1.setNodeID(11);
-    loopard_cyphal2.setNodeID(12);
-    std::tuple<Cyphal<LoopardAdapter>, Cyphal<LoopardAdapter>> adapters(loopard_cyphal1, loopard_cyphal2);
-
-    RecordRegistry<TestRegisterLayout> registry;
-    auto task = std::make_shared<TaskRespondRegisterList<
-        RecordRegistry<TestRegisterLayout>,
-        Cyphal<LoopardAdapter>,
-        Cyphal<LoopardAdapter>>>(registry, 1000, 0, adapters);
-
-    CHECK(registration_manager.getServers().size() == 0);
-
-    task->registerTask(&registration_manager, task);
-    CHECK(registration_manager.getServers().size() == 1);
-    CHECK(registration_manager.getServers().containsIf([&](const CyphalPortID& port_id) {
-        return port_id == uavcan_register_List_1_0_FIXED_PORT_ID_;
-    }));
-
-    task->unregisterTask(&registration_manager, task);
-    CHECK(registration_manager.getServers().size() == 0);
 }

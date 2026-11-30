@@ -6,7 +6,6 @@
 #include <string_view>
 
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "RecordRegistry.hpp"
 #include "Logger.hpp"
 #include "cyphal_subscriptions.hpp"
@@ -21,8 +20,6 @@ public:
     TaskRespondRegisterList(Registry& registry, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters)
         : TaskForServer<CyphalBuffer8, Adapters...>(interval, tick, adapters), registry_(registry) {}
 
-    virtual void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
 private:
@@ -109,20 +106,6 @@ void TaskRespondRegisterList<Registry, Adapters...>::handleTaskImpl()
 
         log(LOG_LEVEL_DEBUG, "TaskRespondRegisterList::handleTaskImpl: shared counter %4d\r\n", transfer.use_count());
     }
-}
-
-template <typename Registry, typename... Adapters>
-void TaskRespondRegisterList<Registry, Adapters...>::registerTask(RegistrationManager* manager,
-                                                                  std::shared_ptr<Task> task)
-{
-    manager->server(servers[0], task);
-}
-
-template <typename Registry, typename... Adapters>
-void TaskRespondRegisterList<Registry, Adapters...>::unregisterTask(RegistrationManager* manager,
-                                                                    std::shared_ptr<Task> task)
-{
-    manager->unserver(servers[0], task);
 }
 
 static_assert(containsResponseByPortIdCompileTime<uavcan_register_List_1_0_FIXED_PORT_ID_>(),

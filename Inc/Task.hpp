@@ -19,8 +19,6 @@
 #include "mock_hal.h"
 #endif
 
-class RegistrationManager;
-
 // baseclass
 //
 
@@ -56,10 +54,6 @@ public:
 
     // Virtual function with a default implementation that does nothing
     virtual void handleMessage(std::shared_ptr<CyphalTransfer> /* transfer */) {}
-
-    // Non-template virtual function (using type erasure with a base class)
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) = 0;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) = 0;
 
 protected:
     virtual void handleTaskImpl() = 0;

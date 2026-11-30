@@ -8,25 +8,6 @@
 #include "mock_hal.h"
 #endif
 
-// Mock Cyphal Transfer structure - using the one from cyphal.hpp now!
-
-// Mock RegistrationManager
-class RegistrationManager {
-public:
-    void register_task(std::shared_ptr<Task> task) {
-        registered_tasks.push_back(task);
-    }
-    void unregister_task(std::shared_ptr<Task> task) {
-        for (size_t i = 0; i < registered_tasks.size(); ++i) {
-            if (registered_tasks[i] == task) {
-                registered_tasks.erase(registered_tasks.begin() + static_cast<std::vector<std::shared_ptr<Task>>::difference_type>(i));
-                return;
-            }
-        }
-    }
-    std::vector<std::shared_ptr<Task>> registered_tasks;
-};
-
 // Concrete Task implementations for testing
 class ConcreteTask : public Task {
 public:
@@ -43,14 +24,6 @@ public:
         }
         last_transfer = transfer;
         handleMessageCalled = true;
-    }
-
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->register_task(task);
-    }
-
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->unregister_task(task);
     }
 
     bool handleTaskImplCalled;
@@ -121,13 +94,6 @@ public:
         // Not used in this test
     }
 
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->register_task(task);
-    }
-
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->unregister_task(task);
-    }
     MockAdapter& getAdapter() { return std::get<0>(adapters_); }
     const MockAdapter& getAdapter() const { return std::get<0>(adapters_); } // Add const version
 
@@ -142,13 +108,6 @@ public:
 
     void handleTaskImpl() override {
         // Implement the abstract method.  Can be empty if no action is required.
-    }
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->register_task(task);
-    }
-
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->unregister_task(task);
     }
 
     size_t getBufferSize() const { return buffer_.size(); } // Expose buffer size
@@ -174,14 +133,6 @@ public:
         // Store the transfer in the buffer
         buffer.push(transfer);
         handleMessageCalled = true;
-    }
-
-    void registerTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->register_task(task);
-    }
-
-    void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override {
-        manager->unregister_task(task);
     }
 
     MockAdapter& getAdapter() { return std::get<0>(adapters_); }
@@ -251,18 +202,6 @@ TEST_CASE("Task Handle Message") {
 
     REQUIRE(task.handleMessageCalled == true); //Use REQUIRE to stop if this test fails.
     CHECK(task.transfer_data == 42);
-}
-
-TEST_CASE("Task Registration") {
-    RegistrationManager manager;
-    auto task = std::make_shared<ConcreteTask>(100, 50);
-
-    task->registerTask(&manager, task);
-    REQUIRE(manager.registered_tasks.size() == 1);
-    CHECK(manager.registered_tasks[0] == task);
-
-    task->unregisterTask(&manager, task);
-    CHECK(manager.registered_tasks.empty());
 }
 
 TEST_CASE("TaskWithPublication Execution") {
@@ -532,17 +471,4 @@ TEST_CASE("ConcreteTaskForServer Publish - Zero Payload") {
     CHECK(adapter.payload_size_ == 0);
     CHECK(taskOverride.handleTaskImplCalled == true);
 
-}
-
-TEST_CASE("ConcreteTaskForServer Registration") {
-    RegistrationManager manager;
-    std::tuple<MockAdapter> adapters;
-    auto task = std::make_shared<ConcreteTaskForServer>(100, 50, adapters);
-
-    task->registerTask(&manager, task);
-    REQUIRE(manager.registered_tasks.size() == 1);
-    CHECK(manager.registered_tasks[0] == task);
-
-    task->unregisterTask(&manager, task);
-    CHECK(manager.registered_tasks.empty());
 }

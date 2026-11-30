@@ -3,7 +3,6 @@
 #pragma once
 
 #include <Task.hpp>
-#include "RegistrationManager.hpp"
 #include "OrientationService.hpp"
 #include "MagnetorquerHardwareInterface.hpp"
 #include "Logger.hpp"
@@ -23,8 +22,6 @@ public:
     TaskMagnetorquer() = delete;
     TaskMagnetorquer(const MagnetorquerSystem::Config &torquer_config, uint32_t interval, uint32_t tick, std::tuple<Adapters...>& adapters) : TaskMagnetorquerBase(interval, tick), adapters_(adapters), torquer_(torquer_config) {}
 
-    virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-    virtual void unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
     virtual void handleTaskImpl() override;
 
     void applyMagneTorquer(std::shared_ptr<CyphalTransfer> &transfer, size_t &payload_size);
@@ -42,20 +39,6 @@ private:
     Eigen::Quaternionf q_desired_;
     bool valid_q_desired_ = false;
 };
-
-template <typename... Adapters>
-void TaskMagnetorquer<Adapters...>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->subscribe(subscriptions[0], task);
-    manager->subscribe(subscriptions[1], task);
-}
-
-template <typename... Adapters>
-void TaskMagnetorquer<Adapters...>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unsubscribe(subscriptions[0], task);
-    manager->unsubscribe(subscriptions[1], task);
-}
 
 template <typename... Adapters>
 void TaskMagnetorquer<Adapters...>::handleTaskImpl()

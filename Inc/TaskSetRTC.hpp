@@ -13,7 +13,6 @@
 
 #include "o1heap.h"
 #include "Task.hpp"
-#include "RegistrationManager.hpp"
 #include "GNSSCore.hpp"
 #include "TimeUtils.hpp"
 
@@ -25,28 +24,12 @@ public:
 		Task(interval, tick), hrtc_(hrtc), gnss_(gnss) {}
 
 	virtual void handleMessage(std::shared_ptr<CyphalTransfer> /*transfer*/) override {};
-
-	virtual void registerTask(RegistrationManager *manager, std::shared_ptr<Task> task) override;
-	virtual void unregisterTask(RegistrationManager* manager, std::shared_ptr<Task> task) override;
-
     virtual void handleTaskImpl() override;
 
 private:
     RTC_HandleTypeDef *hrtc_;
     GNSS &gnss_;
 };
-
-template <typename GNSS>
-void TaskSetRTC<GNSS>::registerTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->subscribe(PURE_HANDLER, task);
-}
-
-template <typename GNSS>
-void TaskSetRTC<GNSS>::unregisterTask(RegistrationManager *manager, std::shared_ptr<Task> task)
-{
-    manager->unsubscribe(PURE_HANDLER, task);
-}
 
 template <typename GNSS>
 void TaskSetRTC<GNSS>::handleTaskImpl()
