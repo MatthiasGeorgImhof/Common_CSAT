@@ -128,7 +128,7 @@ TEST_CASE("receive one TLE")
     std::tuple<Cyphal<LoopardAdapter>> adapters(loopard_cyphal);
 
     SGP4 sgp4(&hrtc);
-    auto task = std::make_shared<TaskSGP4>(sgp4, 1000, 0);
+    auto task = TaskSGP4(sgp4, 1000, 0);
 
     // Create a uavcan_time_Synchronization_1_0 message
     auto transfer = std::make_shared<CyphalTransfer>();
@@ -159,8 +159,8 @@ TEST_CASE("receive one TLE")
     SGP4TwoLineElement tle = sgp4.getSGP4TLE();
     CHECK(tle.satelliteNumber == 0);
 
-    task->handleMessage(transfer);
-    task->handleTask();
+    task.handleMessage(transfer);
+    task.handleTask();
 
     tle = sgp4.getSGP4TLE();
     CHECK(tle.satelliteNumber == data.satelliteNumber);
@@ -197,7 +197,7 @@ TEST_CASE("receive two TLE")
     std::tuple<Cyphal<LoopardAdapter>> adapters(loopard_cyphal);
 
     SGP4 sgp4(&hrtc);
-    auto task = std::make_shared<TaskSGP4>(sgp4, 1000, 0);
+    auto task = TaskSGP4(sgp4, 1000, 0);
 
     // Create a uavcan_time_Synchronization_1_0 message
     auto transfer = std::make_shared<CyphalTransfer>();
@@ -228,7 +228,7 @@ TEST_CASE("receive two TLE")
     SGP4TwoLineElement tle = sgp4.getSGP4TLE();
     CHECK(tle.satelliteNumber == 0);
 
-    task->handleMessage(transfer);
+    task.handleMessage(transfer);
 
     data = _4111spyglass_sat_data_SPG4TLE_0_1{
         .satelliteNumber = 99999,
@@ -252,8 +252,8 @@ TEST_CASE("receive two TLE")
     transfer->payload = payload;
     transfer->payload_size = payload_size;
 
-    task->handleMessage(transfer);
-    task->handleTask();
+    task.handleMessage(transfer);
+    task.handleTask();
 
     tle = sgp4.getSGP4TLE();
     CHECK(tle.satelliteNumber == 99999);
@@ -305,7 +305,7 @@ TEST_CASE("send position 2025 6 25 18 0 0")
         
     SGP4 sgp4(&hrtc);
     SGP4Position<SGP4> sgp4_position(&hrtc, sgp4);
-    auto task = std::make_shared<TaskPositionService<SGP4Position<SGP4>, Cyphal<LoopardAdapter>>>(sgp4_position, 1000, 0, 0, adapters);
+    auto task = TaskPositionService<SGP4Position<SGP4>, Cyphal<LoopardAdapter>>(sgp4_position, 1000, 0, 0, adapters);
 
     // ISS (ZARYA)
     char longstr1[] = "1 25544U 98067A   25176.73245655  .00008102  00000-0  14854-3 0  9994";
@@ -333,7 +333,7 @@ TEST_CASE("send position 2025 6 25 18 0 0")
     CHECK(tle.revolutionNumberAtEpoch == data.revolutionNumberAtEpoch);
 
     CHECK(loopard.buffer.is_empty());
-    task->handleTaskImpl();
+    task.handleTaskImpl();
     REQUIRE(loopard.buffer.size() == 1);
 
     auto transfer = loopard.buffer.pop();
@@ -394,7 +394,7 @@ TEST_CASE("send position 2025 7 6 20 43 13")
 
     SGP4 sgp4(&hrtc);
     SGP4Position<SGP4> sgp4_position(&hrtc, sgp4);
-    auto task = std::make_shared<TaskPositionService<SGP4Position<SGP4>, Cyphal<LoopardAdapter>>>(sgp4_position, 1000, 0, 0, adapters);
+    auto task = TaskPositionService<SGP4Position<SGP4>, Cyphal<LoopardAdapter>>(sgp4_position, 1000, 0, 0, adapters);
 
     // ISS (ZARYA)
     char longstr1[] = "1 25544U 98067A   25176.73245655  .00008102  00000-0  14854-3 0  9994";
@@ -422,7 +422,7 @@ TEST_CASE("send position 2025 7 6 20 43 13")
     CHECK(tle.revolutionNumberAtEpoch == data.revolutionNumberAtEpoch);
 
     CHECK(loopard.buffer.is_empty());
-    task->handleTaskImpl();
+    task.handleTaskImpl();
     REQUIRE(loopard.buffer.size() == 1);
 
     auto transfer = loopard.buffer.pop();
